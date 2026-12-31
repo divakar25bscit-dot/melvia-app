@@ -48,10 +48,16 @@ void main() {
       expect(find.text('Suggestions'), findsOneWidget);
       expect(find.text('Morning Clarity Checklist'), findsWidgets);
 
-      // Switch to Explore
+      // Switch to Explore and open a category screen
       await tester.tap(find.text('Explore'));
       await tester.pumpAndSettle();
-      expect(find.text('Explore'), findsWidgets);
+      expect(find.text('Browse Categories'), findsOneWidget);
+      await tester.tap(find.text('Focus').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Focus Content'), findsOneWidget);
+      expect(find.text('Deep Focus Session'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       // Switch to Favorites
       await tester.tap(find.text('Favorites'));

@@ -6,12 +6,16 @@ class ContentCategory {
     required this.label,
     required this.icon,
     required this.color,
+    this.description = '',
+    this.imagePath,
   });
 
   final String id;
   final String label;
   final IconData icon;
   final Color color;
+  final String description;
+  final String? imagePath;
 }
 
 class ContentItem {

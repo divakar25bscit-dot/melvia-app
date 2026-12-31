@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/content_item.dart';
 import '../providers/app_state_provider.dart';
 import '../services/home_content_service.dart';
 import '../themes/app_spacing.dart';
+import 'category_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -20,6 +22,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
+    final browseCategories = HomeContentService.categories
+        .where((c) => c.id != 'all')
+        .toList();
+
     final items = appState.allItems.where((item) {
       return _selectedCategoryId == 'all' ||
           item.categoryId == _selectedCategoryId;
@@ -27,44 +33,95 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Explore')),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.xs,
+      body: CustomScrollView(
+        slivers: [
+          // Visual Category Cards
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.sm,
               ),
-              itemCount: HomeContentService.categories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+              child: Text('Browse Categories', style: textTheme.titleMedium),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            sliver: SliverList.separated(
+              itemCount: browseCategories.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
               itemBuilder: (context, index) {
-                final category = HomeContentService.categories[index];
-                final isSelected = category.id == _selectedCategoryId;
-                return ChoiceChip(
-                  selected: isSelected,
-                  showCheckmark: false,
-                  avatar: Icon(
-                    category.icon,
-                    size: 16,
-                    color: isSelected ? Colors.white : category.color,
-                  ),
-                  label: Text(category.label),
-                  selectedColor: category.color,
-                  labelStyle: textTheme.labelMedium?.copyWith(
-                    color: isSelected ? Colors.white : colorScheme.onSurface,
-                  ),
-                  onSelected: (_) {
-                    setState(() => _selectedCategoryId = category.id);
+                final category = browseCategories[index];
+                final count = appState.allItems
+                    .where((item) => item.categoryId == category.id)
+                    .length;
+                return _CategoryBannerCard(
+                  category: category,
+                  itemCount: count,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CategoryDetailScreen(
+                          category: category,
+                        ),
+                      ),
+                    );
                   },
                 );
               },
             ),
           ),
-          Expanded(
-            child: GridView.builder(
-              padding: AppSpacing.screenPadding,
+
+          // Filterable Items Grid
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xxl,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: Text('All Content', style: textTheme.titleMedium),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 44,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                itemCount: HomeContentService.categories.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: AppSpacing.sm),
+                itemBuilder: (context, index) {
+                  final category = HomeContentService.categories[index];
+                  final isSelected = category.id == _selectedCategoryId;
+                  return ChoiceChip(
+                    selected: isSelected,
+                    showCheckmark: false,
+                    avatar: Icon(
+                      category.icon,
+                      size: 16,
+                      color: isSelected ? Colors.white : category.color,
+                    ),
+                    label: Text(category.label),
+                    selectedColor: category.color,
+                    labelStyle: textTheme.labelMedium?.copyWith(
+                      color: isSelected ? Colors.white : colorScheme.onSurface,
+                    ),
+                    onSelected: (_) {
+                      setState(() => _selectedCategoryId = category.id);
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: AppSpacing.screenPadding,
+            sliver: SliverGrid.builder(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 mainAxisSpacing: AppSpacing.md,
@@ -138,6 +195,90 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CategoryBannerCard extends StatelessWidget {
+  const _CategoryBannerCard({
+    required this.category,
+    required this.itemCount,
+    required this.onTap,
+  });
+
+  final ContentCategory category;
+  final int itemCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: category.color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                ),
+                padding: const EdgeInsets.all(AppSpacing.xs),
+                child: category.imagePath != null
+                    ? ClipRRect(
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusSm),
+                        child: Image.asset(
+                          category.imagePath!,
+                          fit: BoxFit.contain,
+                        ),
+                      )
+                    : Icon(category.icon, color: category.color, size: 28),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(category.icon, size: 16, color: category.color),
+                        const SizedBox(width: AppSpacing.xs),
+                        Text(category.label, style: textTheme.titleSmall),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      category.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '$itemCount items',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: category.color,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: colorScheme.outline),
+            ],
+          ),
+        ),
       ),
     );
   }
