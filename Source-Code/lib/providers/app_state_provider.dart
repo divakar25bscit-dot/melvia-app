@@ -9,7 +9,7 @@ class MelviaNotification {
     required this.id,
     required this.title,
     required this.message,
-    required this.timeLabel,
+    required this.createdAt,
     required this.icon,
     required this.accentColor,
     this.isRead = false,
@@ -18,7 +18,7 @@ class MelviaNotification {
   final String id;
   final String title;
   final String message;
-  final String timeLabel;
+  final DateTime createdAt;
   final IconData icon;
   final Color accentColor;
   final bool isRead;
@@ -28,7 +28,7 @@ class MelviaNotification {
       id: id,
       title: title,
       message: message,
-      timeLabel: timeLabel,
+      createdAt: createdAt,
       icon: icon,
       accentColor: accentColor,
       isRead: isRead ?? this.isRead,
@@ -77,27 +77,27 @@ class AppStateProvider extends ChangeNotifier {
   }
 
   final List<MelviaNotification> _notifications = [
-    const MelviaNotification(
+    MelviaNotification(
       id: 'notif-1',
       title: 'Daily Focus Ready',
       message: 'Your 25-minute Deep Focus Session is queued for today.',
-      timeLabel: '5m ago',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
       icon: Icons.bolt_rounded,
       accentColor: Color(0xFF4F46E5),
     ),
-    const MelviaNotification(
+    MelviaNotification(
       id: 'notif-2',
       title: 'Weekly Streak Milestone',
       message: 'You completed your morning checklist 4 days in a row!',
-      timeLabel: '2h ago',
+      createdAt: DateTime.now().subtract(const Duration(hours: 2)),
       icon: Icons.emoji_events_outlined,
       accentColor: Color(0xFFD97706),
     ),
-    const MelviaNotification(
+    MelviaNotification(
       id: 'notif-3',
       title: 'Evening Wind-Down',
       message: 'Set aside 10 minutes tonight for mindful breathing.',
-      timeLabel: 'Yesterday',
+      createdAt: DateTime.now().subtract(const Duration(days: 1)),
       icon: Icons.nights_stay_outlined,
       accentColor: Color(0xFF0D9488),
       isRead: true,
@@ -197,6 +197,12 @@ class AppStateProvider extends ChangeNotifier {
       }
     }
     if (changed) notifyListeners();
+  }
+
+  void clearNotifications() {
+    if (_notifications.isEmpty) return;
+    _notifications.clear();
+    notifyListeners();
   }
 
   List<String> get searchHistory => List.unmodifiable(_searchHistory);

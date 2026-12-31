@@ -1,0 +1,37 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:melvia/providers/app_state_provider.dart';
+import 'package:melvia/screens/notifications_screen.dart';
+
+void main() {
+  testWidgets('Notifications can be read and cleared', (tester) async {
+    final appState = AppStateProvider();
+    addTearDown(appState.dispose);
+
+    await tester.pumpWidget(
+      AppStateScope(
+        notifier: appState,
+        child: const MaterialApp(home: NotificationsScreen()),
+      ),
+    );
+
+    expect(find.text('Daily Focus Ready'), findsOneWidget);
+    expect(find.text('5 min ago'), findsOneWidget);
+    expect(appState.unreadCount, 2);
+
+    await tester.tap(find.text('Daily Focus Ready'));
+    await tester.pumpAndSettle();
+    expect(appState.notifications.first.isRead, isTrue);
+    expect(appState.unreadCount, 1);
+
+    await tester.tap(find.byTooltip('Clear notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clear notifications?'), findsOneWidget);
+    await tester.tap(find.text('Clear all'));
+    await tester.pumpAndSettle();
+
+    expect(appState.notifications, isEmpty);
+    expect(appState.unreadCount, 0);
+    expect(find.text("You're all caught up"), findsOneWidget);
+  });
+}
