@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../providers/app_state_provider.dart';
 import '../themes/app_spacing.dart';
+import 'item_detail_screen.dart';
 
 class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key});
@@ -49,6 +50,13 @@ class FavoritesScreen extends StatelessWidget {
                 final item = favorites[index];
                 return Card(
                   child: ListTile(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ItemDetailScreen(item: item),
+                        ),
+                      );
+                    },
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                       vertical: AppSpacing.xs,

@@ -8,6 +8,7 @@ import '../themes/app_colors.dart';
 import '../themes/app_spacing.dart';
 import '../widgets/melvia_logo.dart';
 import '../widgets/search_helper.dart';
+import 'item_detail_screen.dart';
 import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -76,15 +77,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openItem(ContentItem item) {
+    final updated = item.copyWith(lastAccessed: 'Just now');
     setState(() {
       _recentItems.removeWhere((e) => e.id == item.id);
-      _recentItems.insert(0, item.copyWith(lastAccessed: 'Just now'));
+      _recentItems.insert(0, updated);
     });
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('Opened "${item.title}"')),
-      );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ItemDetailScreen(item: updated),
+      ),
+    );
   }
 
   void _showProfileSheet(BuildContext context, AuthProvider auth) {

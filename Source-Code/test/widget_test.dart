@@ -48,7 +48,7 @@ void main() {
       expect(find.text('Suggestions'), findsOneWidget);
       expect(find.text('Morning Clarity Checklist'), findsWidgets);
 
-      // Switch to Explore and open a category screen
+      // Switch to Explore, open a category screen, and open an item detail screen
       await tester.tap(find.text('Explore'));
       await tester.pumpAndSettle();
       expect(find.text('Browse Categories'), findsOneWidget);
@@ -56,6 +56,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Focus Content'), findsOneWidget);
       expect(find.text('Deep Focus Session'), findsOneWidget);
+      await tester.tap(find.text('Deep Focus Session'));
+      await tester.pumpAndSettle();
+      expect(find.text('Information'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Related Content'), 200);
+      expect(find.text('Related Content'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
 

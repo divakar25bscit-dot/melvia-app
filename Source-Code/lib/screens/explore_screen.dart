@@ -5,6 +5,7 @@ import '../providers/app_state_provider.dart';
 import '../services/home_content_service.dart';
 import '../themes/app_spacing.dart';
 import 'category_detail_screen.dart';
+import 'item_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -133,61 +134,72 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 final item = items[index];
                 final isFav = appState.isFavorite(item.id);
                 return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(AppSpacing.sm),
-                              decoration: BoxDecoration(
-                                color: item.accentColor.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(
-                                  AppSpacing.radiusMd,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ItemDetailScreen(item: item),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(AppSpacing.sm),
+                                decoration: BoxDecoration(
+                                  color:
+                                      item.accentColor.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.radiusMd,
+                                  ),
+                                ),
+                                child: Icon(
+                                  item.icon,
+                                  color: item.accentColor,
+                                  size: 22,
                                 ),
                               ),
-                              child: Icon(
-                                item.icon,
-                                color: item.accentColor,
-                                size: 22,
+                              const Spacer(),
+                              IconButton(
+                                tooltip: isFav
+                                    ? 'Remove from favorites'
+                                    : 'Add to favorites',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () =>
+                                    appState.toggleFavorite(item.id),
+                                icon: Icon(
+                                  isFav
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                  color: isFav
+                                      ? Colors.redAccent
+                                      : colorScheme.outline,
+                                ),
                               ),
-                            ),
-                            const Spacer(),
-                            IconButton(
-                              tooltip: isFav
-                                  ? 'Remove from favorites'
-                                  : 'Add to favorites',
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () =>
-                                  appState.toggleFavorite(item.id),
-                              icon: Icon(
-                                isFav
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                                color: isFav
-                                    ? Colors.redAccent
-                                    : colorScheme.outline,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Spacer(),
-                        Text(
-                          item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          item.metaLabel,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: item.accentColor,
+                            ],
                           ),
-                        ),
-                      ],
+                          const Spacer(),
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            item.metaLabel,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: item.accentColor,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );

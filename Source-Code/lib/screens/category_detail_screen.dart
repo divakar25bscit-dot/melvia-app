@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/content_item.dart';
 import '../providers/app_state_provider.dart';
 import '../themes/app_spacing.dart';
+import 'item_detail_screen.dart';
 
 class CategoryDetailScreen extends StatelessWidget {
   const CategoryDetailScreen({super.key, required this.category});
@@ -118,6 +119,13 @@ class CategoryDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: Card(
                   child: ListTile(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ItemDetailScreen(item: item),
+                        ),
+                      );
+                    },
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                       vertical: AppSpacing.xs,
