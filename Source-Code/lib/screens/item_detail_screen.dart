@@ -5,10 +5,29 @@ import '../providers/app_state_provider.dart';
 import '../services/home_content_service.dart';
 import '../themes/app_spacing.dart';
 
-class ItemDetailScreen extends StatelessWidget {
+class ItemDetailScreen extends StatefulWidget {
   const ItemDetailScreen({super.key, required this.item});
 
   final ContentItem item;
+
+  @override
+  State<ItemDetailScreen> createState() => _ItemDetailScreenState();
+}
+
+class _ItemDetailScreenState extends State<ItemDetailScreen> {
+  ContentItem get item => widget.item;
+
+  bool _activityRecorded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_activityRecorded) return;
+    _activityRecorded = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppStateScope.of(context).recordItemOpened(item);
+    });
+  }
 
   ContentCategory? _findCategory() {
     for (final category in HomeContentService.categories) {
@@ -181,8 +200,9 @@ class ItemDetailScreen extends StatelessWidget {
                       height: 44,
                       decoration: BoxDecoration(
                         color: rel.accentColor.withValues(alpha: 0.14),
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusMd,
+                        ),
                       ),
                       child: Icon(rel.icon, color: rel.accentColor),
                     ),

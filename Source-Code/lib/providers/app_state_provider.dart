@@ -36,9 +36,25 @@ class MelviaNotification {
   }
 }
 
+class AppActivity {
+  const AppActivity({
+    required this.title,
+    required this.description,
+    required this.occurredAt,
+    required this.icon,
+    required this.accentColor,
+  });
+
+  final String title;
+  final String description;
+  final DateTime occurredAt;
+  final IconData icon;
+  final Color accentColor;
+}
+
 class AppStateProvider extends ChangeNotifier {
   AppStateProvider({FavoritesStore? favoritesStore})
-      : _favoritesStore = favoritesStore ?? FavoritesStore();
+    : _favoritesStore = favoritesStore ?? FavoritesStore();
 
   final FavoritesStore _favoritesStore;
   final Set<String> _favoriteIds = Set<String>.from(
@@ -46,6 +62,7 @@ class AppStateProvider extends ChangeNotifier {
   );
   Future<void> _favoriteWrites = Future<void>.value();
   final List<String> _searchHistory = ['Focus', 'Morning Clarity'];
+  final List<AppActivity> _activityHistory = [];
   bool _favoritesLoaded = false;
 
   bool get favoritesLoaded => _favoritesLoaded;
@@ -88,14 +105,16 @@ class AppStateProvider extends ChangeNotifier {
   ];
 
   List<ContentItem> get allItems => [
-        ...HomeContentService.featuredItems,
-        ...HomeContentService.initialRecentItems,
-      ];
+    ...HomeContentService.featuredItems,
+    ...HomeContentService.initialRecentItems,
+  ];
 
   Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
 
   List<ContentItem> get favoriteItems =>
       allItems.where((item) => _favoriteIds.contains(item.id)).toList();
+
+  List<AppActivity> get activityHistory => List.unmodifiable(_activityHistory);
 
   List<MelviaNotification> get notifications =>
       List.unmodifiable(_notifications);
@@ -105,8 +124,18 @@ class AppStateProvider extends ChangeNotifier {
   bool isFavorite(String id) => _favoriteIds.contains(id);
 
   Future<void> toggleFavorite(String id) {
-    if (!_favoriteIds.remove(id)) {
+    final wasFavorite = _favoriteIds.remove(id);
+    if (!wasFavorite) {
       _favoriteIds.add(id);
+    }
+    final item = allItems.where((candidate) => candidate.id == id).firstOrNull;
+    if (item != null) {
+      _recordActivity(
+        title: wasFavorite ? 'Removed favorite' : 'Saved favorite',
+        description: item.title,
+        icon: wasFavorite ? Icons.favorite_border_rounded : Icons.favorite,
+        accentColor: Colors.redAccent,
+      );
     }
     notifyListeners();
 
@@ -119,6 +148,37 @@ class AppStateProvider extends ChangeNotifier {
       onError: (Object error, StackTrace stackTrace) {},
     );
     return write;
+  }
+
+  void recordItemOpened(ContentItem item) {
+    _recordActivity(
+      title: 'Opened content',
+      description: item.title,
+      icon: item.icon,
+      accentColor: item.accentColor,
+    );
+    notifyListeners();
+  }
+
+  void _recordActivity({
+    required String title,
+    required String description,
+    required IconData icon,
+    required Color accentColor,
+  }) {
+    _activityHistory.insert(
+      0,
+      AppActivity(
+        title: title,
+        description: description,
+        occurredAt: DateTime.now(),
+        icon: icon,
+        accentColor: accentColor,
+      ),
+    );
+    if (_activityHistory.length > 20) {
+      _activityHistory.removeLast();
+    }
   }
 
   void markNotificationRead(String id) {

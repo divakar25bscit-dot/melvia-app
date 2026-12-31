@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:typed_data';
+
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   AuthProvider({AuthService? authService})
-      : _authService = authService ?? AuthService();
+    : _authService = authService ?? AuthService();
 
   final AuthService _authService;
   bool _isLoading = false;
@@ -24,11 +26,7 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     _errorMessage = null;
     try {
-      await _authService.register(
-        name: name,
-        email: email,
-        password: password,
-      );
+      await _authService.register(name: name, email: email, password: password);
       return true;
     } on AuthException catch (e) {
       _errorMessage = e.message;
@@ -41,10 +39,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> login({required String email, required String password}) async {
     _setLoading(true);
     _errorMessage = null;
     try {
@@ -55,6 +50,28 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (_) {
       _errorMessage = 'Unable to sign in right now.';
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> updateProfile({
+    required String name,
+    required String email,
+    Uint8List? photoBytes,
+  }) async {
+    _setLoading(true);
+    _errorMessage = null;
+    try {
+      await _authService.updateProfile(
+        name: name,
+        email: email,
+        photoBytes: photoBytes,
+      );
+      return true;
+    } on AuthException catch (e) {
+      _errorMessage = e.message;
       return false;
     } finally {
       _setLoading(false);

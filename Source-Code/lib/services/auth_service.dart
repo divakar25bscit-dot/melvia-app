@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -73,6 +74,39 @@ class AuthService {
 
     _store.setActiveEmail(normalizedEmail);
     return user;
+  }
+
+  Future<UserModel> updateProfile({
+    required String name,
+    required String email,
+    Uint8List? photoBytes,
+  }) async {
+    final user = currentUser;
+    if (user == null) {
+      throw const AuthException('Sign in before editing your profile.');
+    }
+
+    final normalizedName = name.trim();
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedName.isEmpty) {
+      throw const AuthException('Enter your name.');
+    }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalizedEmail)) {
+      throw const AuthException('Enter a valid email address.');
+    }
+
+    final existingUser = _store.findByEmail(normalizedEmail);
+    if (existingUser != null && existingUser.id != user.id) {
+      throw const AuthException('An account with this email already exists.');
+    }
+
+    final updatedUser = user.copyWith(
+      name: normalizedName,
+      email: normalizedEmail,
+      photoBytes: photoBytes,
+    );
+    _store.updateUser(updatedUser);
+    return updatedUser;
   }
 
   void logout() {

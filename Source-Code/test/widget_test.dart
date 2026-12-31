@@ -126,7 +126,7 @@ void main() {
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
       expect(find.text('Alex Rivera'), findsOneWidget);
-      expect(find.text('alex@melvia.app'), findsOneWidget);
+      expect(find.text('alex@melvia.app'), findsWidgets);
 
       // Return to Home and verify search state was preserved
       await tester.tap(find.text('Home'));

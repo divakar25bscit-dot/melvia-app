@@ -13,6 +13,13 @@ class LocalAuthStore {
     _usersByEmail[user.email.trim().toLowerCase()] = user;
   }
 
+  void updateUser(UserModel user) {
+    final wasActive = activeUser?.id == user.id;
+    _usersByEmail.removeWhere((_, savedUser) => savedUser.id == user.id);
+    saveUser(user);
+    if (wasActive) setActiveEmail(user.email);
+  }
+
   void setActiveEmail(String? email) {
     _activeEmail = email?.trim().toLowerCase();
   }
