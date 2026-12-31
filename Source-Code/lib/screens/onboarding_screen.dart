@@ -6,15 +6,19 @@ import 'home_screen.dart';
 
 class _OnboardingPageData {
   const _OnboardingPageData({
-    required this.icon,
+    required this.imagePath,
+    required this.badgeLabel,
     required this.title,
     required this.description,
+    required this.highlights,
     required this.accentColor,
   });
 
-  final IconData icon;
+  final String imagePath;
+  final String badgeLabel;
   final String title;
   final String description;
+  final List<String> highlights;
   final Color accentColor;
 }
 
@@ -31,24 +35,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const List<_OnboardingPageData> _pages = [
     _OnboardingPageData(
-      icon: Icons.auto_awesome_rounded,
-      title: 'Designed for Clarity',
+      imagePath: 'assets/images/onboarding_intro.png',
+      badgeLabel: 'WELCOME',
+      title: 'Meet Melvia',
       description:
-          'Organize your daily life effortlessly with a calm, distraction-free Material 3 experience.',
+          'Your calm, modern companion crafted to bring clarity and balance to every part of your day.',
+      highlights: ['Clean Material 3 design', 'Android & iOS ready'],
       accentColor: AppColors.primary,
     ),
     _OnboardingPageData(
-      icon: Icons.insights_rounded,
-      title: 'Stay on Track',
+      imagePath: 'assets/images/onboarding_features.png',
+      badgeLabel: 'FEATURES',
+      title: 'Powerful Features',
       description:
-          'Build meaningful habits and see your progress unfold with clear, thoughtful insights.',
+          'Plan effortlessly, track what matters most, and turn daily routines into lasting progress.',
+      highlights: ['Smart planning', 'Clear insights', 'Gentle reminders'],
       accentColor: AppColors.secondary,
     ),
     _OnboardingPageData(
-      icon: Icons.shield_outlined,
-      title: 'Private by Default',
+      imagePath: 'assets/images/onboarding_benefits.png',
+      badgeLabel: 'BENEFITS',
+      title: 'Built for Your Peace of Mind',
       description:
-          'Your space belongs to you. Fast, responsive, and built seamlessly for Android and iOS.',
+          'Stay focused without clutter, enjoy fast performance, and keep your personal data private.',
+      highlights: ['Distraction-free', 'Private by default', 'Smooth experience'],
       accentColor: AppColors.accent,
     ),
   ];
@@ -100,20 +110,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
+    final activeColor = _pages[_currentPage].accentColor;
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            // Top bar with Skip button
+            // Top bar with page counter and Skip button
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg,
                 vertical: AppSpacing.sm,
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  Text(
+                    '${_currentPage + 1} / ${_pages.length}',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   TextButton(
                     onPressed: _goToHome,
                     child: const Text('Skip'),
@@ -122,7 +139,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
 
-            // Swipeable pages
+            // Swipeable onboarding pages
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
@@ -132,57 +149,117 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 },
                 itemBuilder: (context, index) {
                   final page = _pages[index];
-                  return Padding(
+                  return SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xxxl,
+                      horizontal: AppSpacing.xxl,
+                      vertical: AppSpacing.md,
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          width: 144,
-                          height: 144,
+                          width: double.infinity,
+                          constraints: const BoxConstraints(maxHeight: 280),
                           decoration: BoxDecoration(
-                            color: page.accentColor.withValues(alpha: 0.12),
-                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusXl,
+                            ),
+                            border: Border.all(
+                              color: page.accentColor.withValues(alpha: 0.14),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: page.accentColor.withValues(alpha: 0.08),
+                                blurRadius: 24,
+                                offset: const Offset(0, 12),
+                              ),
+                            ],
                           ),
-                          child: Center(
-                            child: Container(
-                              width: 96,
-                              height: 96,
-                              decoration: BoxDecoration(
-                                color: page.accentColor,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color:
-                                        page.accentColor.withValues(alpha: 0.3),
-                                    blurRadius: 24,
-                                    offset: const Offset(0, 10),
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                                page.icon,
-                                size: 46,
-                                color: Colors.white,
-                              ),
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusLg,
+                            ),
+                            child: Image.asset(
+                              page.imagePath,
+                              fit: BoxFit.contain,
                             ),
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.section),
+                        const SizedBox(height: AppSpacing.xxl),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: page.accentColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusPill,
+                            ),
+                          ),
+                          child: Text(
+                            page.badgeLabel,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: page.accentColor,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
                         Text(
                           page.title,
                           textAlign: TextAlign.center,
                           style: textTheme.headlineMedium,
                         ),
-                        const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: AppSpacing.sm),
                         Text(
                           page.description,
                           textAlign: TextAlign.center,
                           style: textTheme.bodyLarge?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: page.highlights
+                              .map(
+                                (item) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.md,
+                                    vertical: AppSpacing.xs + 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.radiusPill,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 14,
+                                        color: page.accentColor,
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
+                                      Text(
+                                        item,
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: colorScheme.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                              .toList(),
                         ),
                       ],
                     ),
@@ -191,13 +268,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
 
-            // Bottom indicator + action button
+            // Bottom indicator + Next / Get Started button
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.xxl,
-                AppSpacing.lg,
+                AppSpacing.md,
                 AppSpacing.xxl,
-                AppSpacing.xxxl,
+                AppSpacing.xxl,
               ),
               child: Column(
                 children: [
@@ -215,7 +292,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         width: isActive ? 28 : 8,
                         decoration: BoxDecoration(
                           color: isActive
-                              ? _pages[_currentPage].accentColor
+                              ? activeColor
                               : colorScheme.outlineVariant,
                           borderRadius: BorderRadius.circular(
                             AppSpacing.radiusPill,
@@ -224,10 +301,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       );
                     }),
                   ),
-                  const SizedBox(height: AppSpacing.xxl),
+                  const SizedBox(height: AppSpacing.xl),
                   FilledButton(
                     onPressed: _nextPage,
-                    child: Text(_isLastPage ? 'Get Started' : 'Continue'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: activeColor,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(_isLastPage ? 'Get Started' : 'Next'),
                   ),
                 ],
               ),
