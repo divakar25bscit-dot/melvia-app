@@ -39,8 +39,13 @@ class _MelviaAppState extends State<MelviaApp> {
     _authProvider = widget.authProvider ?? AuthProvider();
     _appStateProvider = widget.appStateProvider ?? AppStateProvider();
     _settingsProvider = widget.settingsProvider ?? SettingsProvider();
-    _appStateProvider.loadPersistedFavorites();
-    _settingsProvider.loadSettings();
+    _initializeProviders();
+  }
+
+  Future<void> _initializeProviders() async {
+    await _authProvider.restoreSession();
+    await _appStateProvider.loadPersistedData();
+    await _settingsProvider.loadSettings();
   }
 
   @override

@@ -42,9 +42,9 @@ class SettingsScreen extends StatelessWidget {
     );
     if (clear != true) return;
     if (activityHistory) {
-      appState.clearActivityHistory();
+      await appState.clearActivityHistory();
     } else {
-      appState.clearSearchHistory();
+      await appState.clearSearchHistory();
     }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -71,7 +71,8 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (signOut != true || !context.mounted) return;
-    auth.logout();
+    await auth.logout();
+    if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
       (_) => false,

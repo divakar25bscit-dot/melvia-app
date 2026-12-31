@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melvia/database/app_database.dart';
 import 'package:melvia/providers/app_state_provider.dart';
 import 'package:melvia/providers/auth_provider.dart';
 import 'package:melvia/providers/settings_provider.dart';
@@ -7,10 +8,14 @@ import 'package:melvia/screens/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await AppDatabase.instance.resetForTesting();
+  });
+
   testWidgets('Settings apply and persist theme, alerts, and language', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
     final appState = AppStateProvider();
     final auth = AuthProvider();
     final settings = SettingsProvider();

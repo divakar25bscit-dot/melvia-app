@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melvia/database/app_database.dart';
 import 'package:melvia/database/local_auth_store.dart';
 import 'package:melvia/providers/app_state_provider.dart';
 import 'package:melvia/providers/auth_provider.dart';
@@ -8,6 +9,8 @@ import 'package:melvia/services/auth_service.dart';
 import 'package:melvia/services/home_content_service.dart';
 
 void main() {
+  setUp(() => AppDatabase.instance.resetForTesting());
+
   testWidgets('Profile shows account activity and supports editing', (
     tester,
   ) async {
@@ -23,7 +26,7 @@ void main() {
       email: 'alex@melvia.app',
       password: 'Melvia@2026',
     );
-    appState.recordItemOpened(HomeContentService.featuredItems.first);
+    await appState.recordItemOpened(HomeContentService.featuredItems.first);
 
     await tester.pumpWidget(
       AuthScope(

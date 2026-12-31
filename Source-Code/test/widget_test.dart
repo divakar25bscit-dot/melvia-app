@@ -2,8 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:melvia/app.dart';
+import 'package:melvia/database/app_database.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await AppDatabase.instance.resetForTesting();
+    await AppDatabase.instance.database;
+  });
+
   testWidgets(
     'Bottom navigation switches across all 5 tabs and preserves state',
     (tester) async {

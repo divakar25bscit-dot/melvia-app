@@ -18,6 +18,11 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  Future<void> restoreSession() async {
+    await _authService.restoreSession();
+    notifyListeners();
+  }
+
   Future<bool> register({
     required String name,
     required String email,
@@ -78,8 +83,8 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  void logout() {
-    _authService.logout();
+  Future<void> logout() async {
+    await _authService.logout();
     _errorMessage = null;
     notifyListeners();
   }

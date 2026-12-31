@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/content_item.dart';
@@ -58,8 +60,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   bool _matchesFilters(ContentItem item) {
-    final matchesCategory = _selectedCategoryId == 'all' ||
-        item.categoryId == _selectedCategoryId;
+    final matchesCategory =
+        _selectedCategoryId == 'all' || item.categoryId == _selectedCategoryId;
     final matchesQuery = SearchHelper.matchesKeywords(item, _searchQuery);
     return matchesCategory && matchesQuery;
   }
@@ -72,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     setState(() => _searchQuery = trimmed);
     if (trimmed.isNotEmpty) {
-      appState.addSearchQuery(trimmed);
+      unawaited(appState.addSearchQuery(trimmed));
     }
   }
 
@@ -83,9 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _recentItems.insert(0, updated);
     });
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ItemDetailScreen(item: updated),
-      ),
+      MaterialPageRoute<void>(builder: (_) => ItemDetailScreen(item: updated)),
     );
   }
 
@@ -121,10 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  user?.name ?? 'Guest',
-                  style: textTheme.titleLarge,
-                ),
+                Text(user?.name ?? 'Guest', style: textTheme.titleLarge),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   user?.email ?? 'Sign in to sync your profile',
@@ -134,9 +131,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xxl),
                 FilledButton.icon(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.of(sheetContext).pop();
-                    auth.logout();
+                    await auth.logout();
+                    if (!context.mounted) return;
                     Navigator.of(context).pushReplacement(
                       MaterialPageRoute<void>(
                         builder: (_) => const LoginScreen(),
@@ -226,8 +224,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       onPressed: () => _showProfileSheet(context, auth),
                       icon: CircleAvatar(
                         radius: 18,
-                        backgroundColor:
-                            AppColors.primary.withValues(alpha: 0.14),
+                        backgroundColor: AppColors.primary.withValues(
+                          alpha: 0.14,
+                        ),
                         child: Text(
                           _initialsFor(user?.name ?? 'M'),
                           style: textTheme.labelLarge?.copyWith(
@@ -279,10 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Recent Searches',
-                            style: textTheme.labelMedium,
-                          ),
+                          Text('Recent Searches', style: textTheme.labelMedium),
                           TextButton(
                             onPressed: appState.clearSearchHistory,
                             child: const Text('Clear all'),
@@ -340,7 +336,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   text: SearchHelper.highlightedSpan(
                                     text: suggestion,
                                     query: _searchQuery,
-                                    baseStyle: textTheme.bodyMedium?.copyWith(
+                                    baseStyle:
+                                        textTheme.bodyMedium?.copyWith(
                                           color: colorScheme.onSurface,
                                         ) ??
                                         const TextStyle(),
@@ -773,10 +770,7 @@ class _QuickActionTile extends StatelessWidget {
 }
 
 class _FeaturedCard extends StatelessWidget {
-  const _FeaturedCard({
-    required this.item,
-    required this.onTap,
-  });
+  const _FeaturedCard({required this.item, required this.onTap});
 
   final ContentItem item;
   final VoidCallback onTap;
@@ -875,10 +869,7 @@ class _FeaturedCard extends StatelessWidget {
 }
 
 class _RecentItemTile extends StatelessWidget {
-  const _RecentItemTile({
-    required this.item,
-    required this.onTap,
-  });
+  const _RecentItemTile({required this.item, required this.onTap});
 
   final ContentItem item;
   final VoidCallback onTap;

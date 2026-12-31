@@ -1,62 +1,36 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../database/app_history_store.dart';
 import '../database/favorites_store.dart';
+import '../database/content_store.dart';
+import '../database/notification_store.dart';
+import '../models/app_activity.dart';
 import '../models/content_item.dart';
+import '../models/melvia_notification.dart';
 import '../services/home_content_service.dart';
 
-class MelviaNotification {
-  const MelviaNotification({
-    required this.id,
-    required this.title,
-    required this.message,
-    required this.createdAt,
-    required this.icon,
-    required this.accentColor,
-    this.isRead = false,
-  });
-
-  final String id;
-  final String title;
-  final String message;
-  final DateTime createdAt;
-  final IconData icon;
-  final Color accentColor;
-  final bool isRead;
-
-  MelviaNotification copyWith({bool? isRead}) {
-    return MelviaNotification(
-      id: id,
-      title: title,
-      message: message,
-      createdAt: createdAt,
-      icon: icon,
-      accentColor: accentColor,
-      isRead: isRead ?? this.isRead,
-    );
-  }
-}
-
-class AppActivity {
-  const AppActivity({
-    required this.title,
-    required this.description,
-    required this.occurredAt,
-    required this.icon,
-    required this.accentColor,
-  });
-
-  final String title;
-  final String description;
-  final DateTime occurredAt;
-  final IconData icon;
-  final Color accentColor;
-}
-
 class AppStateProvider extends ChangeNotifier {
-  AppStateProvider({FavoritesStore? favoritesStore})
-    : _favoritesStore = favoritesStore ?? FavoritesStore();
+  AppStateProvider({
+    FavoritesStore? favoritesStore,
+    ContentStore? contentStore,
+    NotificationStore? notificationStore,
+    AppHistoryStore? historyStore,
+  }) : _favoritesStore = favoritesStore ?? FavoritesStore(),
+       _contentStore = contentStore ?? ContentStore(),
+       _notificationStore = notificationStore ?? NotificationStore(),
+       _historyStore = historyStore ?? AppHistoryStore(),
+       _allItems = [
+         ...HomeContentService.featuredItems,
+         ...HomeContentService.initialRecentItems,
+       ];
 
   final FavoritesStore _favoritesStore;
+  final ContentStore _contentStore;
+  final NotificationStore _notificationStore;
+  final AppHistoryStore _historyStore;
+  final List<ContentItem> _allItems;
   final Set<String> _favoriteIds = Set<String>.from(
     FavoritesStore.defaultSeedIds,
   );
@@ -67,11 +41,31 @@ class AppStateProvider extends ChangeNotifier {
 
   bool get favoritesLoaded => _favoritesLoaded;
 
-  Future<void> loadPersistedFavorites() async {
+  Future<void> loadPersistedData() async {
+    final items = await _contentStore.loadItems();
     final saved = await _favoritesStore.loadFavorites();
+    final loadedNotifications = await _notificationStore.load(_notifications);
+    final loadedActivity = await _historyStore.loadActivityHistory();
+    final loadedSearchHistory = await _historyStore.loadSearchHistory(
+      _searchHistory,
+    );
+    if (items.isNotEmpty) {
+      _allItems
+        ..clear()
+        ..addAll(items);
+    }
     _favoriteIds
       ..clear()
       ..addAll(saved);
+    _notifications
+      ..clear()
+      ..addAll(loadedNotifications);
+    _activityHistory
+      ..clear()
+      ..addAll(loadedActivity);
+    _searchHistory
+      ..clear()
+      ..addAll(loadedSearchHistory);
     _favoritesLoaded = true;
     notifyListeners();
   }
@@ -104,10 +98,7 @@ class AppStateProvider extends ChangeNotifier {
     ),
   ];
 
-  List<ContentItem> get allItems => [
-    ...HomeContentService.featuredItems,
-    ...HomeContentService.initialRecentItems,
-  ];
+  List<ContentItem> get allItems => List.unmodifiable(_allItems);
 
   Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
 
@@ -123,20 +114,20 @@ class AppStateProvider extends ChangeNotifier {
 
   bool isFavorite(String id) => _favoriteIds.contains(id);
 
-  Future<void> toggleFavorite(String id) {
+  Future<void> toggleFavorite(String id) async {
     final wasFavorite = _favoriteIds.remove(id);
     if (!wasFavorite) {
       _favoriteIds.add(id);
     }
     final item = allItems.where((candidate) => candidate.id == id).firstOrNull;
-    if (item != null) {
-      _recordActivity(
-        title: wasFavorite ? 'Removed favorite' : 'Saved favorite',
-        description: item.title,
-        icon: wasFavorite ? Icons.favorite_border_rounded : Icons.favorite,
-        accentColor: Colors.redAccent,
-      );
-    }
+    final activity = item == null
+        ? null
+        : _recordActivity(
+            title: wasFavorite ? 'Removed favorite' : 'Saved favorite',
+            description: item.title,
+            icon: wasFavorite ? Icons.favorite_border_rounded : Icons.favorite,
+            accentColor: Colors.redAccent,
+          );
     notifyListeners();
 
     final snapshot = Set<String>.from(_favoriteIds);
@@ -147,48 +138,52 @@ class AppStateProvider extends ChangeNotifier {
       (_) {},
       onError: (Object error, StackTrace stackTrace) {},
     );
-    return write;
+    await Future.wait([
+      write,
+      if (activity != null) _historyStore.addActivity(activity),
+    ]);
   }
 
-  void recordItemOpened(ContentItem item) {
-    _recordActivity(
+  Future<void> recordItemOpened(ContentItem item) async {
+    final activity = _recordActivity(
       title: 'Opened content',
       description: item.title,
       icon: item.icon,
       accentColor: item.accentColor,
     );
     notifyListeners();
+    await _historyStore.addActivity(activity);
   }
 
-  void _recordActivity({
+  AppActivity _recordActivity({
     required String title,
     required String description,
     required IconData icon,
     required Color accentColor,
   }) {
-    _activityHistory.insert(
-      0,
-      AppActivity(
-        title: title,
-        description: description,
-        occurredAt: DateTime.now(),
-        icon: icon,
-        accentColor: accentColor,
-      ),
+    final activity = AppActivity(
+      title: title,
+      description: description,
+      occurredAt: DateTime.now(),
+      icon: icon,
+      accentColor: accentColor,
     );
+    _activityHistory.insert(0, activity);
     if (_activityHistory.length > 20) {
       _activityHistory.removeLast();
     }
+    return activity;
   }
 
-  void markNotificationRead(String id) {
+  Future<void> markNotificationRead(String id) async {
     final index = _notifications.indexWhere((n) => n.id == id);
     if (index == -1 || _notifications[index].isRead) return;
     _notifications[index] = _notifications[index].copyWith(isRead: true);
     notifyListeners();
+    await _notificationStore.markRead(id);
   }
 
-  void markAllRead() {
+  Future<void> markAllRead() async {
     var changed = false;
     for (var i = 0; i < _notifications.length; i++) {
       if (!_notifications[i].isRead) {
@@ -196,18 +191,22 @@ class AppStateProvider extends ChangeNotifier {
         changed = true;
       }
     }
-    if (changed) notifyListeners();
+    if (changed) {
+      notifyListeners();
+      await _notificationStore.markAllRead();
+    }
   }
 
-  void clearNotifications() {
+  Future<void> clearNotifications() async {
     if (_notifications.isEmpty) return;
     _notifications.clear();
     notifyListeners();
+    await _notificationStore.clear();
   }
 
   List<String> get searchHistory => List.unmodifiable(_searchHistory);
 
-  void addSearchQuery(String query) {
+  Future<void> addSearchQuery(String query) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return;
     _searchHistory.removeWhere(
@@ -218,23 +217,28 @@ class AppStateProvider extends ChangeNotifier {
       _searchHistory.removeLast();
     }
     notifyListeners();
+    await _historyStore.saveSearchHistory(_searchHistory);
   }
 
-  void removeSearchQuery(String query) {
+  Future<void> removeSearchQuery(String query) async {
     final removed = _searchHistory.remove(query);
-    if (removed) notifyListeners();
+    if (!removed) return;
+    notifyListeners();
+    await _historyStore.saveSearchHistory(_searchHistory);
   }
 
-  void clearSearchHistory() {
+  Future<void> clearSearchHistory() async {
     if (_searchHistory.isEmpty) return;
     _searchHistory.clear();
     notifyListeners();
+    await _historyStore.saveSearchHistory(_searchHistory);
   }
 
-  void clearActivityHistory() {
+  Future<void> clearActivityHistory() async {
     if (_activityHistory.isEmpty) return;
     _activityHistory.clear();
     notifyListeners();
+    await _historyStore.clearActivityHistory();
   }
 }
 

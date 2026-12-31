@@ -2,6 +2,19 @@
 
 A new Flutter project.
 
+## Local database
+
+Melvia stores app data in a versioned SQLite database (`melvia.db`) through
+`sqflite`. The schema covers content categories and items, user preferences,
+favorites, local accounts, notifications, activity history, and search history.
+Favorites and settings from the previous SharedPreferences implementation are
+imported into SQLite on first launch.
+
+Android and iOS use the native SQLite plugin. Windows and Linux use the FFI
+factory; web uses SQLite WebAssembly backed by IndexedDB. If the web database
+assets need to be regenerated after upgrading `sqflite_common_ffi_web`, run
+`dart run sqflite_common_ffi_web:setup` from this directory.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

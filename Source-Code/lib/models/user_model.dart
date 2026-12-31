@@ -41,6 +41,31 @@ class UserModel {
     'photoBytes': ?photoBytes,
   };
 
+  Map<String, Object?> toDatabaseMap() => {
+    'id': id,
+    'name': name,
+    'email': email,
+    'password_hash': passwordHash,
+    'salt': salt,
+    'created_at': createdAt.toIso8601String(),
+    'photo_bytes': photoBytes,
+  };
+
+  factory UserModel.fromDatabaseMap(Map<String, Object?> map) {
+    final photo = map['photo_bytes'];
+    return UserModel(
+      id: map['id']! as String,
+      name: map['name']! as String,
+      email: map['email']! as String,
+      passwordHash: map['password_hash']! as String,
+      salt: map['salt']! as String,
+      createdAt: DateTime.parse(map['created_at']! as String),
+      photoBytes: photo == null
+          ? null
+          : Uint8List.fromList(List<int>.from(photo as List)),
+    );
+  }
+
   factory UserModel.fromMap(Map<String, Object?> map) {
     return UserModel(
       id: map['id']! as String,

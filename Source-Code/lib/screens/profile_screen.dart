@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/app_activity.dart';
 import '../providers/app_state_provider.dart';
 import '../providers/auth_provider.dart';
 import '../themes/app_colors.dart';
@@ -209,8 +210,9 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xxl),
           FilledButton.icon(
-            onPressed: () {
-              auth.logout();
+            onPressed: () async {
+              await auth.logout();
+              if (!context.mounted) return;
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
               );

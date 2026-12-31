@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/content_item.dart';
@@ -25,7 +27,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (_activityRecorded) return;
     _activityRecorded = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppStateScope.of(context).recordItemOpened(item);
+      if (mounted) {
+        unawaited(AppStateScope.of(context).recordItemOpened(item));
+      }
     });
   }
 

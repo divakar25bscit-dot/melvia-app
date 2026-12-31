@@ -24,8 +24,13 @@ class AuthService {
   final LocalAuthStore _store;
   static const int _iterations = 10000;
   static final Random _random = Random.secure();
+  UserModel? _currentUser;
 
-  UserModel? get currentUser => _store.activeUser;
+  UserModel? get currentUser => _currentUser;
+
+  Future<void> restoreSession() async {
+    _currentUser = await _store.activeUser;
+  }
 
   Future<UserModel> register({
     required String name,
@@ -35,7 +40,8 @@ class AuthService {
     final normalizedName = name.trim();
     final normalizedEmail = email.trim().toLowerCase();
 
-    if (_store.findByEmail(normalizedEmail) != null) {
+    final existing = await _store.findByEmail(normalizedEmail);
+    if (existing != null) {
       throw const AuthException('An account with this email already exists.');
     }
 
@@ -52,8 +58,9 @@ class AuthService {
       createdAt: DateTime.now(),
     );
 
-    _store.saveUser(user);
-    _store.setActiveEmail(normalizedEmail);
+    await _store.saveUser(user);
+    await _store.setActiveUser(user);
+    _currentUser = user;
     return user;
   }
 
@@ -62,7 +69,7 @@ class AuthService {
     required String password,
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
-    final user = _store.findByEmail(normalizedEmail);
+    final user = await _store.findByEmail(normalizedEmail);
     if (user == null) {
       throw const AuthException('Invalid email or password.');
     }
@@ -72,7 +79,8 @@ class AuthService {
       throw const AuthException('Invalid email or password.');
     }
 
-    _store.setActiveEmail(normalizedEmail);
+    await _store.setActiveUser(user);
+    _currentUser = user;
     return user;
   }
 
@@ -81,7 +89,7 @@ class AuthService {
     required String email,
     Uint8List? photoBytes,
   }) async {
-    final user = currentUser;
+    final user = _currentUser;
     if (user == null) {
       throw const AuthException('Sign in before editing your profile.');
     }
@@ -95,7 +103,7 @@ class AuthService {
       throw const AuthException('Enter a valid email address.');
     }
 
-    final existingUser = _store.findByEmail(normalizedEmail);
+    final existingUser = await _store.findByEmail(normalizedEmail);
     if (existingUser != null && existingUser.id != user.id) {
       throw const AuthException('An account with this email already exists.');
     }
@@ -105,12 +113,14 @@ class AuthService {
       email: normalizedEmail,
       photoBytes: photoBytes,
     );
-    _store.updateUser(updatedUser);
+    await _store.updateUser(updatedUser);
+    _currentUser = updatedUser;
     return updatedUser;
   }
 
-  void logout() {
-    _store.setActiveEmail(null);
+  Future<void> logout() async {
+    await _store.setActiveUser(null);
+    _currentUser = null;
   }
 
   String _hashPassword(String password, String salt) {

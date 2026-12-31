@@ -1,37 +1,75 @@
+import 'package:sqflite/sqflite.dart';
+
 import '../models/user_model.dart';
+import 'app_database.dart';
 
-/// Local user store keeping registered accounts keyed by normalized email.
 class LocalAuthStore {
-  final Map<String, UserModel> _usersByEmail = {};
-  String? _activeEmail;
+  LocalAuthStore({AppDatabase? database})
+    : _database = database ?? AppDatabase.instance;
 
-  UserModel? findByEmail(String email) {
-    return _usersByEmail[email.trim().toLowerCase()];
+  static const String _activeUserIdKey = 'active_user_id';
+
+  final AppDatabase _database;
+
+  Future<UserModel?> findByEmail(String email) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'users',
+      where: 'email = ?',
+      whereArgs: [email.trim().toLowerCase()],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : UserModel.fromDatabaseMap(rows.first);
   }
 
-  void saveUser(UserModel user) {
-    _usersByEmail[user.email.trim().toLowerCase()] = user;
+  Future<void> saveUser(UserModel user) async {
+    final db = await _database.database;
+    await db.insert('users', user.toDatabaseMap());
   }
 
-  void updateUser(UserModel user) {
-    final wasActive = activeUser?.id == user.id;
-    _usersByEmail.removeWhere((_, savedUser) => savedUser.id == user.id);
-    saveUser(user);
-    if (wasActive) setActiveEmail(user.email);
+  Future<void> updateUser(UserModel user) async {
+    final db = await _database.database;
+    await db.update(
+      'users',
+      user.toDatabaseMap(),
+      where: 'id = ?',
+      whereArgs: [user.id],
+    );
   }
 
-  void setActiveEmail(String? email) {
-    _activeEmail = email?.trim().toLowerCase();
+  Future<void> setActiveUser(UserModel? user) async {
+    final db = await _database.database;
+    if (user == null) {
+      await db.delete(
+        'user_preferences',
+        where: 'preference_key = ?',
+        whereArgs: [_activeUserIdKey],
+      );
+      return;
+    }
+    await db.insert('user_preferences', {
+      'preference_key': _activeUserIdKey,
+      'preference_value': user.id,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  UserModel? get activeUser {
-    final email = _activeEmail;
-    if (email == null) return null;
-    return _usersByEmail[email];
-  }
-
-  void clear() {
-    _usersByEmail.clear();
-    _activeEmail = null;
+  Future<UserModel?> get activeUser async {
+    final db = await _database.database;
+    final preference = await db.query(
+      'user_preferences',
+      columns: ['preference_value'],
+      where: 'preference_key = ?',
+      whereArgs: [_activeUserIdKey],
+      limit: 1,
+    );
+    if (preference.isEmpty) return null;
+    final userId = preference.first['preference_value']! as String;
+    final rows = await db.query(
+      'users',
+      where: 'id = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : UserModel.fromDatabaseMap(rows.first);
   }
 }

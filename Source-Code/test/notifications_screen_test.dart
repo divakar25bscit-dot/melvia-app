@@ -1,12 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melvia/database/app_database.dart';
 import 'package:melvia/providers/app_state_provider.dart';
 import 'package:melvia/screens/notifications_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await AppDatabase.instance.resetForTesting();
+  });
+
   testWidgets('Notifications can be read and cleared', (tester) async {
     final appState = AppStateProvider();
     addTearDown(appState.dispose);
+    await appState.loadPersistedData();
 
     await tester.pumpWidget(
       AppStateScope(
@@ -33,5 +41,10 @@ void main() {
     expect(appState.notifications, isEmpty);
     expect(appState.unreadCount, 0);
     expect(find.text("You're all caught up"), findsOneWidget);
+
+    final restored = AppStateProvider();
+    addTearDown(restored.dispose);
+    await restored.loadPersistedData();
+    expect(restored.notifications, isEmpty);
   });
 }
