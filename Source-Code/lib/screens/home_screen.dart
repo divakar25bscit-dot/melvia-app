@@ -1,162 +1,585 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/content_item.dart';
 import '../providers/auth_provider.dart';
+import '../services/home_content_service.dart';
 import '../themes/app_colors.dart';
 import '../themes/app_spacing.dart';
 import '../widgets/melvia_logo.dart';
 import 'login_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _selectedCategoryId = 'all';
+  String _searchQuery = '';
+  late List<ContentItem> _recentItems;
+
+  @override
+  void initState() {
+    super.initState();
+    _recentItems = List<ContentItem>.from(
+      HomeContentService.initialRecentItems,
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String _greetingText() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  bool _matchesFilters(ContentItem item) {
+    final matchesCategory = _selectedCategoryId == 'all' ||
+        item.categoryId == _selectedCategoryId;
+    final query = _searchQuery.trim().toLowerCase();
+    final matchesQuery = query.isEmpty ||
+        item.title.toLowerCase().contains(query) ||
+        item.subtitle.toLowerCase().contains(query) ||
+        item.metaLabel.toLowerCase().contains(query);
+    return matchesCategory && matchesQuery;
+  }
+
+  void _openItem(ContentItem item) {
+    setState(() {
+      _recentItems.removeWhere((e) => e.id == item.id);
+      _recentItems.insert(0, item.copyWith(lastAccessed: 'Just now'));
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('Opened "${item.title}"')),
+      );
+  }
+
+  void _showProfileSheet(BuildContext context, AuthProvider auth) {
+    final user = auth.currentUser;
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final initials = _initialsFor(user?.name ?? 'Melvia Guest');
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xxl,
+              AppSpacing.sm,
+              AppSpacing.xxl,
+              AppSpacing.xxl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 32,
+                  backgroundColor: AppColors.primary,
+                  child: Text(
+                    initials,
+                    style: textTheme.headlineSmall?.copyWith(
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  user?.name ?? 'Guest',
+                  style: textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  user?.email ?? 'Sign in to sync your profile',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    auth.logout();
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LoginScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                  label: Text(user != null ? 'Sign Out' : 'Go to Sign In'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  String _initialsFor(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'M';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
     final user = auth.currentUser;
-    final colorScheme = Theme.of(context).colorScheme;
+    final firstName = user?.name.trim().split(RegExp(r'\s+')).first;
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    final featured = HomeContentService.featuredItems
+        .where(_matchesFilters)
+        .toList();
+    final recent = _recentItems.where(_matchesFilters).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            MelviaLogo(size: 32),
-            SizedBox(width: AppSpacing.sm),
-            Text('Melvia'),
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            // Header with welcome message and profile icon
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: Row(
+                  children: [
+                    const MelviaLogo(size: 38),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _greetingText(),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            firstName != null
+                                ? 'Welcome, $firstName'
+                                : 'Welcome to Melvia',
+                            style: textTheme.titleLarge,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Profile',
+                      onPressed: () => _showProfileSheet(context, auth),
+                      icon: CircleAvatar(
+                        radius: 18,
+                        backgroundColor:
+                            AppColors.primary.withValues(alpha: 0.14),
+                        child: Text(
+                          _initialsFor(user?.name ?? 'M'),
+                          style: textTheme.labelLarge?.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Search bar
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _searchQuery = value),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search sessions, habits, notes...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                            icon: const Icon(Icons.close_rounded),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+            ),
+
+            // Featured content carousel
+            if (featured.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                  ),
+                  child: Text('Featured', style: textTheme.titleMedium),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 176,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    itemCount: featured.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: AppSpacing.md),
+                    itemBuilder: (context, index) {
+                      final item = featured[index];
+                      return _FeaturedCard(
+                        item: item,
+                        onTap: () => _openItem(item),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+
+            // Categories
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.xxl,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Text('Categories', style: textTheme.titleMedium),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
+                  itemCount: HomeContentService.categories.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(width: AppSpacing.sm),
+                  itemBuilder: (context, index) {
+                    final category = HomeContentService.categories[index];
+                    final isSelected = category.id == _selectedCategoryId;
+                    return ChoiceChip(
+                      selected: isSelected,
+                      showCheckmark: false,
+                      avatar: Icon(
+                        category.icon,
+                        size: 16,
+                        color: isSelected
+                            ? Colors.white
+                            : category.color,
+                      ),
+                      label: Text(category.label),
+                      selectedColor: category.color,
+                      labelStyle: textTheme.labelMedium?.copyWith(
+                        color: isSelected
+                            ? Colors.white
+                            : colorScheme.onSurface,
+                      ),
+                      onSelected: (_) {
+                        setState(() => _selectedCategoryId = category.id);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            // Recently accessed items
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.xxl,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Recently Accessed', style: textTheme.titleMedium),
+                    Text(
+                      '${recent.length} items',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            if (recent.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xxl),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.search_off_rounded,
+                        size: 40,
+                        color: colorScheme.outline,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'No matching items found',
+                        style: textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        'Try a different search or category filter.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.xxxl,
+                ),
+                sliver: SliverList.separated(
+                  itemCount: recent.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.sm),
+                  itemBuilder: (context, index) {
+                    final item = recent[index];
+                    return _RecentItemTile(
+                      item: item,
+                      onTap: () => _openItem(item),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
-        actions: [
-          if (user != null)
-            IconButton(
-              tooltip: 'Sign Out',
-              onPressed: () {
-                auth.logout();
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-                );
-              },
-              icon: const Icon(Icons.logout_rounded),
-            ),
-        ],
       ),
-      body: ListView(
-        padding: AppSpacing.screenPadding,
-        children: [
-          Container(
+    );
+  }
+}
+
+class _FeaturedCard extends StatelessWidget {
+  const _FeaturedCard({
+    required this.item,
+    required this.onTap,
+  });
+
+  final ContentItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return SizedBox(
+      width: 268,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+          child: Ink(
             decoration: BoxDecoration(
-              gradient: AppColors.brandGradient,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  item.accentColor,
+                  item.accentColor.withValues(alpha: 0.78),
+                ],
+              ),
               borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+              boxShadow: [
+                BoxShadow(
+                  color: item.accentColor.withValues(alpha: 0.22),
+                  blurRadius: 16,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-            padding: AppSpacing.cardPadding,
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  user != null
-                      ? 'Welcome, ${user.name}'
-                      : 'Welcome to Melvia',
-                  style: textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
-                  ),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusMd,
+                        ),
+                      ),
+                      child: Icon(item.icon, color: Colors.white, size: 22),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm + 2,
+                        vertical: AppSpacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusPill,
+                        ),
+                      ),
+                      child: Text(
+                        item.metaLabel,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const Spacer(),
                 Text(
-                  user != null
-                      ? user.email
-                      : 'A modern Material 3 design system crafted for Android and iOS.',
-                  style: textTheme.bodyMedium?.copyWith(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleLarge?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  item.subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
                     color: Colors.white.withValues(alpha: 0.9),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.xxl),
-          Text('Brand Palette', style: textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.md),
-          const Row(
-            children: [
-              Expanded(
-                child: _ColorSwatchCard(
-                  label: 'Primary',
-                  color: AppColors.primary,
-                ),
-              ),
-              SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: _ColorSwatchCard(
-                  label: 'Secondary',
-                  color: AppColors.secondary,
-                ),
-              ),
-              SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: _ColorSwatchCard(
-                  label: 'Accent',
-                  color: AppColors.accent,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-          Text('Design System', style: textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.md),
-          Card(
-            child: Padding(
-              padding: AppSpacing.cardPadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Typography & Surfaces', style: textTheme.titleSmall),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Consistent spacing, rounded corners, accessible contrast, and automatic light/dark mode support.',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  FilledButton(
-                    onPressed: () {},
-                    child: const Text('Get Started'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _ColorSwatchCard extends StatelessWidget {
-  const _ColorSwatchCard({
-    required this.label,
-    required this.color,
+class _RecentItemTile extends StatelessWidget {
+  const _RecentItemTile({
+    required this.item,
+    required this.onTap,
   });
 
-  final String label;
-  final Color color;
+  final ContentItem item;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          children: [
-            Container(
-              height: 44,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: item.accentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                ),
+                child: Icon(item.icon, color: item.accentColor, size: 22),
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(label, style: textTheme.labelMedium),
-          ],
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: textTheme.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      item.subtitle,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (item.lastAccessed != null)
+                    Text(
+                      item.lastAccessed!,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: colorScheme.outline,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
