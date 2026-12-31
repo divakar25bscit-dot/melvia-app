@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../themes/app_colors.dart';
 import '../themes/app_spacing.dart';
 import '../widgets/melvia_logo.dart';
-import 'home_screen.dart';
+import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
-    this.duration = const Duration(milliseconds: 1800),
+    this.duration = const Duration(milliseconds: 2200),
   });
 
   final Duration duration;
@@ -22,8 +22,10 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _fadeAnimation;
-  late final Animation<double> _scaleAnimation;
+  late final Animation<double> _logoFade;
+  late final Animation<double> _logoScale;
+  late final Animation<double> _textFade;
+  late final Animation<Offset> _textSlide;
   Timer? _navigationTimer;
 
   @override
@@ -31,29 +33,58 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1200),
     );
-    _fadeAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    );
-    _scaleAnimation = Tween<double>(begin: 0.84, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
-    _controller.forward();
 
-    _navigationTimer = Timer(widget.duration, _goToHome);
+    _logoFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
+    );
+    _logoScale = Tween<double>(begin: 0.72, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.65, curve: Curves.easeOutBack),
+      ),
+    );
+    _textFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.35, 0.90, curve: Curves.easeOutCubic),
+    );
+    _textSlide = Tween<Offset>(
+      begin: const Offset(0, 0.25),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.35, 0.95, curve: Curves.easeOutCubic),
+      ),
+    );
+
+    _controller.forward();
+    _navigationTimer = Timer(widget.duration, _goToOnboarding);
   }
 
-  void _goToHome() {
+  void _goToOnboarding() {
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const HomeScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-            FadeTransition(opacity: animation, child: child),
-        transitionDuration: const Duration(milliseconds: 450),
+            const OnboardingScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          final slide = Tween<Offset>(
+            begin: const Offset(0, 0.06),
+            end: Offset.zero,
+          ).animate(curved);
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(position: slide, child: child),
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 550),
       ),
     );
   }
@@ -67,6 +98,8 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -78,17 +111,55 @@ class _SplashScreenState extends State<SplashScreen>
           child: Stack(
             children: [
               Center(
-                child: FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: ScaleTransition(
-                    scale: _scaleAnimation,
-                    child: const MelviaLogo(
-                      size: 96,
-                      showWordmark: true,
-                      onGradient: true,
-                      tagline: 'Designed for clarity and harmony',
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FadeTransition(
+                      opacity: _logoFade,
+                      child: ScaleTransition(
+                        scale: _logoScale,
+                        child: Container(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                          child: const MelviaLogo(
+                            size: 96,
+                            onGradient: true,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: AppSpacing.xl),
+                    FadeTransition(
+                      opacity: _textFade,
+                      child: SlideTransition(
+                        position: _textSlide,
+                        child: Column(
+                          children: [
+                            Text(
+                              'Melvia',
+                              style: textTheme.displayLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.8,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Designed for clarity and harmony',
+                              textAlign: TextAlign.center,
+                              style: textTheme.bodyLarge?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Positioned(
@@ -96,7 +167,7 @@ class _SplashScreenState extends State<SplashScreen>
                 right: 0,
                 bottom: AppSpacing.xxxl,
                 child: FadeTransition(
-                  opacity: _fadeAnimation,
+                  opacity: _textFade,
                   child: Column(
                     children: [
                       const SizedBox(
@@ -110,9 +181,9 @@ class _SplashScreenState extends State<SplashScreen>
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         'v1.0.0',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Colors.white60,
-                            ),
+                        style: textTheme.labelSmall?.copyWith(
+                          color: Colors.white60,
+                        ),
                       ),
                     ],
                   ),
