@@ -7,6 +7,7 @@ import '../services/home_content_service.dart';
 import '../themes/app_colors.dart';
 import '../themes/app_spacing.dart';
 import '../widgets/melvia_logo.dart';
+import '../widgets/search_helper.dart';
 import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -20,8 +21,10 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   String _selectedCategoryId = 'all';
   String _searchQuery = '';
+  bool _isSearchFocused = false;
   late List<ContentItem> _recentItems;
 
   @override
@@ -30,10 +33,18 @@ class _HomeScreenState extends State<HomeScreen> {
     _recentItems = List<ContentItem>.from(
       HomeContentService.initialRecentItems,
     );
+    _searchFocusNode.addListener(_onSearchFocusChange);
+  }
+
+  void _onSearchFocusChange() {
+    if (!mounted) return;
+    setState(() => _isSearchFocused = _searchFocusNode.hasFocus);
   }
 
   @override
   void dispose() {
+    _searchFocusNode.removeListener(_onSearchFocusChange);
+    _searchFocusNode.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -48,12 +59,20 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _matchesFilters(ContentItem item) {
     final matchesCategory = _selectedCategoryId == 'all' ||
         item.categoryId == _selectedCategoryId;
-    final query = _searchQuery.trim().toLowerCase();
-    final matchesQuery = query.isEmpty ||
-        item.title.toLowerCase().contains(query) ||
-        item.subtitle.toLowerCase().contains(query) ||
-        item.metaLabel.toLowerCase().contains(query);
+    final matchesQuery = SearchHelper.matchesKeywords(item, _searchQuery);
     return matchesCategory && matchesQuery;
+  }
+
+  void _applySearchQuery(String query, AppStateProvider appState) {
+    final trimmed = query.trim();
+    _searchController.text = trimmed;
+    _searchController.selection = TextSelection.collapsed(
+      offset: trimmed.length,
+    );
+    setState(() => _searchQuery = trimmed);
+    if (trimmed.isNotEmpty) {
+      appState.addSearchQuery(trimmed);
+    }
   }
 
   void _openItem(ContentItem item) {
@@ -154,6 +173,14 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
     final recent = _recentItems.where(_matchesFilters).toList();
     final showOverview = _searchQuery.trim().isEmpty;
+    final suggestions = SearchHelper.buildSuggestions(
+      appState.allItems,
+      _searchQuery,
+    );
+    final showHistory =
+        _isSearchFocused &&
+        _searchQuery.trim().isEmpty &&
+        appState.searchHistory.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -212,31 +239,120 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            // Search bar
+            // Search bar with real-time suggestions and history
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.lg,
                   vertical: AppSpacing.sm,
                 ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (value) => setState(() => _searchQuery = value),
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Search sessions, habits, notes...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Clear search',
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                            icon: const Icon(Icons.close_rounded),
-                          )
-                        : null,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      onChanged: (value) =>
+                          setState(() => _searchQuery = value),
+                      onSubmitted: (value) =>
+                          _applySearchQuery(value, appState),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Search sessions, habits, notes...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                      ),
+                    ),
+                    if (showHistory) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Recent Searches',
+                            style: textTheme.labelMedium,
+                          ),
+                          TextButton(
+                            onPressed: appState.clearSearchHistory,
+                            child: const Text('Clear all'),
+                          ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: appState.searchHistory
+                            .map(
+                              (entry) => InputChip(
+                                avatar: const Icon(
+                                  Icons.history_rounded,
+                                  size: 16,
+                                ),
+                                label: Text(entry),
+                                onPressed: () =>
+                                    _applySearchQuery(entry, appState),
+                                onDeleted: () =>
+                                    appState.removeSearchQuery(entry),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
+                    if (suggestions.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Card(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.md,
+                                AppSpacing.sm,
+                                AppSpacing.md,
+                                AppSpacing.xxs,
+                              ),
+                              child: Text(
+                                'Suggestions',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            ...suggestions.map(
+                              (suggestion) => ListTile(
+                                dense: true,
+                                leading: const Icon(
+                                  Icons.north_west_rounded,
+                                  size: 16,
+                                ),
+                                title: RichText(
+                                  text: SearchHelper.highlightedSpan(
+                                    text: suggestion,
+                                    query: _searchQuery,
+                                    baseStyle: textTheme.bodyMedium?.copyWith(
+                                          color: colorScheme.onSurface,
+                                        ) ??
+                                        const TextStyle(),
+                                  ),
+                                ),
+                                onTap: () =>
+                                    _applySearchQuery(suggestion, appState),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),

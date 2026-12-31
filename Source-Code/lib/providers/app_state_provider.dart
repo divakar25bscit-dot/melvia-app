@@ -37,6 +37,7 @@ class MelviaNotification {
 
 class AppStateProvider extends ChangeNotifier {
   final Set<String> _favoriteIds = {'feat-1', 'rec-1'};
+  final List<String> _searchHistory = ['Focus', 'Morning Clarity'];
 
   final List<MelviaNotification> _notifications = [
     const MelviaNotification(
@@ -106,6 +107,32 @@ class AppStateProvider extends ChangeNotifier {
       }
     }
     if (changed) notifyListeners();
+  }
+
+  List<String> get searchHistory => List.unmodifiable(_searchHistory);
+
+  void addSearchQuery(String query) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    _searchHistory.removeWhere(
+      (entry) => entry.toLowerCase() == trimmed.toLowerCase(),
+    );
+    _searchHistory.insert(0, trimmed);
+    if (_searchHistory.length > 8) {
+      _searchHistory.removeLast();
+    }
+    notifyListeners();
+  }
+
+  void removeSearchQuery(String query) {
+    final removed = _searchHistory.remove(query);
+    if (removed) notifyListeners();
+  }
+
+  void clearSearchHistory() {
+    if (_searchHistory.isEmpty) return;
+    _searchHistory.clear();
+    notifyListeners();
   }
 }
 

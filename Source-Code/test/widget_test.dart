@@ -35,9 +35,18 @@ void main() {
       expect(find.text('Activity Summary'), findsOneWidget);
       expect(find.text('Weekly Goal Progress'), findsOneWidget);
       expect(find.text('Quick Actions'), findsOneWidget);
+
+      // Search history appears when focused with empty query
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      expect(find.text('Recent Searches'), findsOneWidget);
+      expect(find.text('Focus'), findsWidgets);
+
+      // Multi-keyword matching + real-time suggestions
       await tester.enterText(find.byType(TextField), 'Morning Clarity');
       await tester.pumpAndSettle();
-      expect(find.text('Morning Clarity Checklist'), findsOneWidget);
+      expect(find.text('Suggestions'), findsOneWidget);
+      expect(find.text('Morning Clarity Checklist'), findsWidgets);
 
       // Switch to Explore
       await tester.tap(find.text('Explore'));
@@ -66,7 +75,7 @@ void main() {
       // Return to Home and verify search state was preserved
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('Morning Clarity Checklist'), findsOneWidget);
+      expect(find.text('Morning Clarity Checklist'), findsWidgets);
       expect(find.text('Evening Wind-Down'), findsNothing);
     },
   );
