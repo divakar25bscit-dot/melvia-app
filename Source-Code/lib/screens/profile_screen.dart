@@ -6,6 +6,7 @@ import '../themes/app_colors.dart';
 import '../themes/app_spacing.dart';
 import 'login_screen.dart';
 import 'profile_edit_screen.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -190,26 +191,20 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           Card(
-            child: Column(
-              children: [
-                const ListTile(
-                  leading: Icon(Icons.notifications_outlined),
-                  title: Text('Notification Preferences'),
-                  trailing: Icon(Icons.chevron_right_rounded),
-                ),
-                const Divider(),
-                const ListTile(
-                  leading: Icon(Icons.palette_outlined),
-                  title: Text('Appearance'),
-                  subtitle: Text('System default (Material 3)'),
-                ),
-                const Divider(),
-                const ListTile(
-                  leading: Icon(Icons.shield_outlined),
-                  title: Text('Privacy & Security'),
-                  trailing: Icon(Icons.chevron_right_rounded),
-                ),
-              ],
+            child: ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: const Text('Settings'),
+              subtitle: const Text(
+                'Appearance, notifications, privacy and account',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SettingsScreen(),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(height: AppSpacing.xxl),

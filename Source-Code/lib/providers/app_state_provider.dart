@@ -230,6 +230,12 @@ class AppStateProvider extends ChangeNotifier {
     _searchHistory.clear();
     notifyListeners();
   }
+
+  void clearActivityHistory() {
+    if (_activityHistory.isEmpty) return;
+    _activityHistory.clear();
+    notifyListeners();
+  }
 }
 
 class AppStateScope extends InheritedNotifier<AppStateProvider> {

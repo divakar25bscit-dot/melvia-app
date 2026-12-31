@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'providers/app_state_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/settings_provider.dart';
 import 'screens/splash_screen.dart';
 import 'themes/app_theme.dart';
 
@@ -10,10 +11,12 @@ class MelviaApp extends StatefulWidget {
     super.key,
     this.authProvider,
     this.appStateProvider,
+    this.settingsProvider,
   });
 
   final AuthProvider? authProvider;
   final AppStateProvider? appStateProvider;
+  final SettingsProvider? settingsProvider;
 
   @override
   State<MelviaApp> createState() => _MelviaAppState();
@@ -24,21 +27,27 @@ class _MelviaAppState extends State<MelviaApp> {
   late final AppStateProvider _appStateProvider;
   late final bool _ownsAuth;
   late final bool _ownsAppState;
+  late final SettingsProvider _settingsProvider;
+  late final bool _ownsSettings;
 
   @override
   void initState() {
     super.initState();
     _ownsAuth = widget.authProvider == null;
     _ownsAppState = widget.appStateProvider == null;
+    _ownsSettings = widget.settingsProvider == null;
     _authProvider = widget.authProvider ?? AuthProvider();
     _appStateProvider = widget.appStateProvider ?? AppStateProvider();
+    _settingsProvider = widget.settingsProvider ?? SettingsProvider();
     _appStateProvider.loadPersistedFavorites();
+    _settingsProvider.loadSettings();
   }
 
   @override
   void dispose() {
     if (_ownsAuth) _authProvider.dispose();
     if (_ownsAppState) _appStateProvider.dispose();
+    if (_ownsSettings) _settingsProvider.dispose();
     super.dispose();
   }
 
@@ -48,13 +57,19 @@ class _MelviaAppState extends State<MelviaApp> {
       notifier: _authProvider,
       child: AppStateScope(
         notifier: _appStateProvider,
-        child: MaterialApp(
-          title: 'Melvia',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: ThemeMode.system,
-          home: const SplashScreen(),
+        child: SettingsScope(
+          notifier: _settingsProvider,
+          child: AnimatedBuilder(
+            animation: _settingsProvider,
+            builder: (context, _) => MaterialApp(
+              title: 'Melvia',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: _settingsProvider.themeMode,
+              home: const SplashScreen(),
+            ),
+          ),
         ),
       ),
     );
