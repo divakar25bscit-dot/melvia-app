@@ -30,8 +30,11 @@ void main() {
       await tester.tap(createButton);
       await tester.pumpAndSettle();
 
-      // Home tab with search filter
+      // Home dashboard sections
       expect(find.text('Welcome, Alex'), findsOneWidget);
+      expect(find.text('Activity Summary'), findsOneWidget);
+      expect(find.text('Weekly Goal Progress'), findsOneWidget);
+      expect(find.text('Quick Actions'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Morning Clarity');
       await tester.pumpAndSettle();
       expect(find.text('Morning Clarity Checklist'), findsOneWidget);

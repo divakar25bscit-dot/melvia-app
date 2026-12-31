@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/content_item.dart';
+import '../providers/app_state_provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/home_content_service.dart';
 import '../themes/app_colors.dart';
@@ -9,7 +10,9 @@ import '../widgets/melvia_logo.dart';
 import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.onNavigateToTab});
+
+  final ValueChanged<int>? onNavigateToTab;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -140,6 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
+    final appState = AppStateScope.of(context);
     final user = auth.currentUser;
     final firstName = user?.name.trim().split(RegExp(r'\s+')).first;
     final textTheme = Theme.of(context).textTheme;
@@ -149,6 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .where(_matchesFilters)
         .toList();
     final recent = _recentItems.where(_matchesFilters).toList();
+    final showOverview = _searchQuery.trim().isEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -236,13 +241,173 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
+            if (showOverview) ...[
+              // Activity Summary
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                  ),
+                  child: Text('Activity Summary', style: textTheme.titleMedium),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _SummaryMetricCard(
+                              label: 'Favorites',
+                              value: '${appState.favoriteItems.length}',
+                              icon: Icons.favorite_rounded,
+                              color: Colors.redAccent,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: _SummaryMetricCard(
+                              label: 'Unread Alerts',
+                              value: '${appState.unreadCount}',
+                              icon: Icons.notifications_active_rounded,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          const Expanded(
+                            child: _SummaryMetricCard(
+                              label: 'Streak',
+                              value: '4d',
+                              icon: Icons.local_fire_department_rounded,
+                              color: AppColors.accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Weekly Goal Progress',
+                                    style: textTheme.labelLarge,
+                                  ),
+                                  Text(
+                                    '72%',
+                                    style: textTheme.labelLarge?.copyWith(
+                                      color: AppColors.secondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusPill,
+                                ),
+                                child: const LinearProgressIndicator(
+                                  value: 0.72,
+                                  minHeight: 8,
+                                  color: AppColors.secondary,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'You are on track to exceed your weekly clarity goal.',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Quick Actions
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.xxl,
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                  ),
+                  child: Text('Quick Actions', style: textTheme.titleMedium),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _QuickActionTile(
+                          label: 'Explore',
+                          icon: Icons.explore_rounded,
+                          color: AppColors.primary,
+                          onTap: () => widget.onNavigateToTab?.call(1),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: _QuickActionTile(
+                          label: 'Favorites',
+                          icon: Icons.favorite_rounded,
+                          color: Colors.redAccent,
+                          onTap: () => widget.onNavigateToTab?.call(2),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: _QuickActionTile(
+                          label: 'Alerts',
+                          icon: Icons.notifications_rounded,
+                          color: AppColors.secondary,
+                          onTap: () => widget.onNavigateToTab?.call(3),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: _QuickActionTile(
+                          label: 'Profile',
+                          icon: Icons.person_rounded,
+                          color: AppColors.accent,
+                          onTap: () => widget.onNavigateToTab?.call(4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+
             // Featured content carousel
             if (featured.isNotEmpty) ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
-                    AppSpacing.lg,
+                    AppSpacing.xxl,
                     AppSpacing.lg,
                     AppSpacing.sm,
                   ),
@@ -304,9 +469,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       avatar: Icon(
                         category.icon,
                         size: 16,
-                        color: isSelected
-                            ? Colors.white
-                            : category.color,
+                        color: isSelected ? Colors.white : category.color,
                       ),
                       label: Text(category.label),
                       selectedColor: category.color,
@@ -397,6 +560,94 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryMetricCard extends StatelessWidget {
+  const _SummaryMetricCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(height: AppSpacing.sm),
+            Text(value, style: textTheme.headlineSmall),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.labelSmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.md,
+            horizontal: AppSpacing.xs,
+          ),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 20, color: color),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelSmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -18,19 +18,24 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   late int _selectedIndex;
-
-  static const List<Widget> _tabs = [
-    HomeScreen(),
-    ExploreScreen(),
-    FavoritesScreen(),
-    NotificationsScreen(),
-    ProfileScreen(),
-  ];
+  late final List<Widget> _tabs;
 
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex;
+    _tabs = [
+      HomeScreen(onNavigateToTab: _selectTab),
+      const ExploreScreen(),
+      const FavoritesScreen(),
+      const NotificationsScreen(),
+      const ProfileScreen(),
+    ];
+  }
+
+  void _selectTab(int index) {
+    if (index == _selectedIndex) return;
+    setState(() => _selectedIndex = index);
   }
 
   @override
