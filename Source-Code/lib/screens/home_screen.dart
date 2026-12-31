@@ -1,14 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../providers/auth_provider.dart';
 import '../themes/app_colors.dart';
 import '../themes/app_spacing.dart';
 import '../widgets/melvia_logo.dart';
+import 'login_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthScope.of(context);
+    final user = auth.currentUser;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -21,6 +25,19 @@ class HomeScreen extends StatelessWidget {
             Text('Melvia'),
           ],
         ),
+        actions: [
+          if (user != null)
+            IconButton(
+              tooltip: 'Sign Out',
+              onPressed: () {
+                auth.logout();
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+                );
+              },
+              icon: const Icon(Icons.logout_rounded),
+            ),
+        ],
       ),
       body: ListView(
         padding: AppSpacing.screenPadding,
@@ -35,14 +52,18 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Welcome to Melvia',
+                  user != null
+                      ? 'Welcome, ${user.name}'
+                      : 'Welcome to Melvia',
                   style: textTheme.headlineMedium?.copyWith(
                     color: Colors.white,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'A modern Material 3 design system crafted for Android and iOS.',
+                  user != null
+                      ? user.email
+                      : 'A modern Material 3 design system crafted for Android and iOS.',
                   style: textTheme.bodyMedium?.copyWith(
                     color: Colors.white.withValues(alpha: 0.9),
                   ),
@@ -56,15 +77,24 @@ class HomeScreen extends StatelessWidget {
           const Row(
             children: [
               Expanded(
-                child: _ColorSwatchCard(label: 'Primary', color: AppColors.primary),
+                child: _ColorSwatchCard(
+                  label: 'Primary',
+                  color: AppColors.primary,
+                ),
               ),
               SizedBox(width: AppSpacing.md),
               Expanded(
-                child: _ColorSwatchCard(label: 'Secondary', color: AppColors.secondary),
+                child: _ColorSwatchCard(
+                  label: 'Secondary',
+                  color: AppColors.secondary,
+                ),
               ),
               SizedBox(width: AppSpacing.md),
               Expanded(
-                child: _ColorSwatchCard(label: 'Accent', color: AppColors.accent),
+                child: _ColorSwatchCard(
+                  label: 'Accent',
+                  color: AppColors.accent,
+                ),
               ),
             ],
           ),

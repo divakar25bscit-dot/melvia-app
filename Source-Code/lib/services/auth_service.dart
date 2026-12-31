@@ -1,0 +1,98 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+
+import '../database/local_auth_store.dart';
+import '../models/user_model.dart';
+
+class AuthException implements Exception {
+  const AuthException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Secure local authentication service using per-user random salts and
+/// iterated SHA-256 password hashing with constant-time comparison.
+class AuthService {
+  AuthService({LocalAuthStore? store}) : _store = store ?? LocalAuthStore();
+
+  final LocalAuthStore _store;
+  static const int _iterations = 10000;
+  static final Random _random = Random.secure();
+
+  UserModel? get currentUser => _store.activeUser;
+
+  Future<UserModel> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final normalizedName = name.trim();
+    final normalizedEmail = email.trim().toLowerCase();
+
+    if (_store.findByEmail(normalizedEmail) != null) {
+      throw const AuthException('An account with this email already exists.');
+    }
+
+    final saltBytes = List<int>.generate(16, (_) => _random.nextInt(256));
+    final salt = base64UrlEncode(saltBytes);
+    final hash = _hashPassword(password, salt);
+
+    final user = UserModel(
+      id: base64UrlEncode(List<int>.generate(12, (_) => _random.nextInt(256))),
+      name: normalizedName,
+      email: normalizedEmail,
+      passwordHash: hash,
+      salt: salt,
+      createdAt: DateTime.now(),
+    );
+
+    _store.saveUser(user);
+    _store.setActiveEmail(normalizedEmail);
+    return user;
+  }
+
+  Future<UserModel> login({
+    required String email,
+    required String password,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final user = _store.findByEmail(normalizedEmail);
+    if (user == null) {
+      throw const AuthException('Invalid email or password.');
+    }
+
+    final candidateHash = _hashPassword(password, user.salt);
+    if (!_constantTimeEquals(candidateHash, user.passwordHash)) {
+      throw const AuthException('Invalid email or password.');
+    }
+
+    _store.setActiveEmail(normalizedEmail);
+    return user;
+  }
+
+  void logout() {
+    _store.setActiveEmail(null);
+  }
+
+  String _hashPassword(String password, String salt) {
+    List<int> digest = utf8.encode('$salt:$password');
+    for (var i = 0; i < _iterations; i++) {
+      digest = sha256.convert(digest).bytes;
+    }
+    return base64UrlEncode(digest);
+  }
+
+  bool _constantTimeEquals(String a, String b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+    }
+    return diff == 0;
+  }
+}

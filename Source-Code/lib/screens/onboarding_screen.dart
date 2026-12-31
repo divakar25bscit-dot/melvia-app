@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../themes/app_colors.dart';
 import '../themes/app_spacing.dart';
-import 'home_screen.dart';
+import 'login_screen.dart';
 
 class _OnboardingPageData {
   const _OnboardingPageData({
@@ -73,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _nextPage() {
     if (_isLastPage) {
-      _goToHome();
+      _goToLogin();
     } else {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 350),
@@ -82,11 +82,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  void _goToHome() {
+  void _goToLogin() {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const HomeScreen(),
+            const LoginScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final fade = CurvedAnimation(
             parent: animation,
@@ -132,7 +132,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ),
                   TextButton(
-                    onPressed: _goToHome,
+                    onPressed: _goToLogin,
                     child: const Text('Skip'),
                   ),
                 ],
