@@ -32,6 +32,7 @@ class _MelviaAppState extends State<MelviaApp> {
     _ownsAppState = widget.appStateProvider == null;
     _authProvider = widget.authProvider ?? AuthProvider();
     _appStateProvider = widget.appStateProvider ?? AppStateProvider();
+    _appStateProvider.loadPersistedFavorites();
   }
 
   @override

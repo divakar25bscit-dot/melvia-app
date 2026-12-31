@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../database/favorites_store.dart';
 import '../models/content_item.dart';
 import '../services/home_content_service.dart';
 
@@ -36,8 +37,26 @@ class MelviaNotification {
 }
 
 class AppStateProvider extends ChangeNotifier {
-  final Set<String> _favoriteIds = {'feat-1', 'rec-1'};
+  AppStateProvider({FavoritesStore? favoritesStore})
+      : _favoritesStore = favoritesStore ?? FavoritesStore();
+
+  final FavoritesStore _favoritesStore;
+  final Set<String> _favoriteIds = Set<String>.from(
+    FavoritesStore.defaultSeedIds,
+  );
   final List<String> _searchHistory = ['Focus', 'Morning Clarity'];
+  bool _favoritesLoaded = false;
+
+  bool get favoritesLoaded => _favoritesLoaded;
+
+  Future<void> loadPersistedFavorites() async {
+    final saved = await _favoritesStore.loadFavorites();
+    _favoriteIds
+      ..clear()
+      ..addAll(saved);
+    _favoritesLoaded = true;
+    notifyListeners();
+  }
 
   final List<MelviaNotification> _notifications = [
     const MelviaNotification(
@@ -89,6 +108,7 @@ class AppStateProvider extends ChangeNotifier {
       _favoriteIds.add(id);
     }
     notifyListeners();
+    _favoritesStore.saveFavorites(_favoriteIds);
   }
 
   void markNotificationRead(String id) {
