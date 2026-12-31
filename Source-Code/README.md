@@ -15,6 +15,24 @@ factory; web uses SQLite WebAssembly backed by IndexedDB. If the web database
 assets need to be regenerated after upgrading `sqflite_common_ffi_web`, run
 `dart run sqflite_common_ffi_web:setup` from this directory.
 
+## API service
+
+`ApiService` provides JSON GET, POST, PUT, and DELETE requests with a configurable
+base URI. Provide a decoder when mapping JSON into a typed model. It exposes
+`isLoading`, `activeRequests`, and `lastError` as a `ChangeNotifier`; request
+failures are thrown as `ApiException`.
+
+```dart
+final api = ApiService(baseUri: Uri.parse('https://api.example.com/v1/'));
+final item = await api.get<Map<String, Object?>>(
+  'items/1',
+  decode: (json) => Map<String, Object?>.from(json! as Map),
+);
+```
+
+An injected `http.Client` can be used to customize or test requests. The
+service closes only clients that it creates itself.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
