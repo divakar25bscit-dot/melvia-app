@@ -44,6 +44,7 @@ class AppStateProvider extends ChangeNotifier {
   final Set<String> _favoriteIds = Set<String>.from(
     FavoritesStore.defaultSeedIds,
   );
+  Future<void> _favoriteWrites = Future<void>.value();
   final List<String> _searchHistory = ['Focus', 'Morning Clarity'];
   bool _favoritesLoaded = false;
 
@@ -103,12 +104,21 @@ class AppStateProvider extends ChangeNotifier {
 
   bool isFavorite(String id) => _favoriteIds.contains(id);
 
-  void toggleFavorite(String id) {
+  Future<void> toggleFavorite(String id) {
     if (!_favoriteIds.remove(id)) {
       _favoriteIds.add(id);
     }
     notifyListeners();
-    _favoritesStore.saveFavorites(_favoriteIds);
+
+    final snapshot = Set<String>.from(_favoriteIds);
+    final write = _favoriteWrites.then(
+      (_) => _favoritesStore.saveFavorites(snapshot),
+    );
+    _favoriteWrites = write.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {},
+    );
+    return write;
   }
 
   void markNotificationRead(String id) {

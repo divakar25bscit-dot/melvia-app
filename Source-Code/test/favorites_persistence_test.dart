@@ -13,9 +13,10 @@ void main() {
     expect(firstSession.isFavorite('feat-1'), isTrue);
     expect(firstSession.isFavorite('rec-1'), isTrue);
 
-    firstSession.toggleFavorite('feat-2'); // add bookmark
-    firstSession.toggleFavorite('rec-1'); // remove bookmark
-    await Future<void>.delayed(Duration.zero);
+    await Future.wait([
+      firstSession.toggleFavorite('feat-2'), // add bookmark
+      firstSession.toggleFavorite('rec-1'), // remove bookmark
+    ]);
 
     // Simulated restart: fresh AppStateProvider reads persisted storage
     final secondSession = AppStateProvider();
