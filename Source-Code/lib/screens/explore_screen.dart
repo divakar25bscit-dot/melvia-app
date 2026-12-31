@@ -5,6 +5,7 @@ import '../providers/app_state_provider.dart';
 import '../services/home_content_service.dart';
 import '../themes/app_spacing.dart';
 import 'category_detail_screen.dart';
+import 'gallery_screen.dart';
 import 'item_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
@@ -33,7 +34,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Explore')),
+      appBar: AppBar(
+        title: const Text('Explore'),
+        actions: [
+          IconButton(
+            tooltip: 'Gallery',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const GalleryScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.photo_library_outlined),
+          ),
+        ],
+      ),
       body: CustomScrollView(
         slivers: [
           // Visual Category Cards

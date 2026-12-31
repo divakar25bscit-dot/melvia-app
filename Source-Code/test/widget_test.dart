@@ -66,6 +66,20 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
+      // Open Gallery and Image Preview
+      await tester.tap(find.byTooltip('Gallery'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gallery'), findsOneWidget);
+      expect(find.text('Clarity & Flow'), findsOneWidget);
+      await tester.tap(find.text('Clarity & Flow'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 4'), findsOneWidget);
+      expect(find.byTooltip('Zoom in'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close preview'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
       // Switch to Favorites
       await tester.tap(find.text('Favorites'));
       await tester.pumpAndSettle();
