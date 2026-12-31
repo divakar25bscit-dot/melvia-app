@@ -80,6 +80,35 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
+      // Open Media Player and test audio/video controls
+      await tester.tap(find.byTooltip('Media Player'));
+      await tester.pumpAndSettle();
+      expect(find.text('Media Player'), findsOneWidget);
+      expect(find.text('Calm Ocean Breathing'), findsWidgets);
+      await tester.tap(find.byTooltip('Play'));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byTooltip('Pause'), findsOneWidget);
+      await tester.tap(find.byTooltip('Stop'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Play'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Mute'));
+      await tester.pumpAndSettle();
+      expect(find.text('0%'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, 200));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Video'));
+      await tester.pumpAndSettle();
+      expect(find.text('Guided Mindful Reset'), findsWidgets);
+      await tester.tap(find.byTooltip('Fullscreen').first);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Exit fullscreen'), findsWidgets);
+      await tester.tap(find.byTooltip('Exit fullscreen').first);
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
       // Switch to Favorites
       await tester.tap(find.text('Favorites'));
       await tester.pumpAndSettle();

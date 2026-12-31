@@ -7,6 +7,7 @@ import '../themes/app_spacing.dart';
 import 'category_detail_screen.dart';
 import 'gallery_screen.dart';
 import 'item_detail_screen.dart';
+import 'media_player_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -37,6 +38,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
       appBar: AppBar(
         title: const Text('Explore'),
         actions: [
+          IconButton(
+            tooltip: 'Media Player',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const MediaPlayerScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.play_circle_outline_rounded),
+          ),
           IconButton(
             tooltip: 'Gallery',
             onPressed: () {
