@@ -1,0 +1,124 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/content_item.dart';
+import '../services/home_content_service.dart';
+
+class MelviaNotification {
+  const MelviaNotification({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.timeLabel,
+    required this.icon,
+    required this.accentColor,
+    this.isRead = false,
+  });
+
+  final String id;
+  final String title;
+  final String message;
+  final String timeLabel;
+  final IconData icon;
+  final Color accentColor;
+  final bool isRead;
+
+  MelviaNotification copyWith({bool? isRead}) {
+    return MelviaNotification(
+      id: id,
+      title: title,
+      message: message,
+      timeLabel: timeLabel,
+      icon: icon,
+      accentColor: accentColor,
+      isRead: isRead ?? this.isRead,
+    );
+  }
+}
+
+class AppStateProvider extends ChangeNotifier {
+  final Set<String> _favoriteIds = {'feat-1', 'rec-1'};
+
+  final List<MelviaNotification> _notifications = [
+    const MelviaNotification(
+      id: 'notif-1',
+      title: 'Daily Focus Ready',
+      message: 'Your 25-minute Deep Focus Session is queued for today.',
+      timeLabel: '5m ago',
+      icon: Icons.bolt_rounded,
+      accentColor: Color(0xFF4F46E5),
+    ),
+    const MelviaNotification(
+      id: 'notif-2',
+      title: 'Weekly Streak Milestone',
+      message: 'You completed your morning checklist 4 days in a row!',
+      timeLabel: '2h ago',
+      icon: Icons.emoji_events_outlined,
+      accentColor: Color(0xFFD97706),
+    ),
+    const MelviaNotification(
+      id: 'notif-3',
+      title: 'Evening Wind-Down',
+      message: 'Set aside 10 minutes tonight for mindful breathing.',
+      timeLabel: 'Yesterday',
+      icon: Icons.nights_stay_outlined,
+      accentColor: Color(0xFF0D9488),
+      isRead: true,
+    ),
+  ];
+
+  List<ContentItem> get allItems => [
+        ...HomeContentService.featuredItems,
+        ...HomeContentService.initialRecentItems,
+      ];
+
+  Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
+
+  List<ContentItem> get favoriteItems =>
+      allItems.where((item) => _favoriteIds.contains(item.id)).toList();
+
+  List<MelviaNotification> get notifications =>
+      List.unmodifiable(_notifications);
+
+  int get unreadCount => _notifications.where((n) => !n.isRead).length;
+
+  bool isFavorite(String id) => _favoriteIds.contains(id);
+
+  void toggleFavorite(String id) {
+    if (!_favoriteIds.remove(id)) {
+      _favoriteIds.add(id);
+    }
+    notifyListeners();
+  }
+
+  void markNotificationRead(String id) {
+    final index = _notifications.indexWhere((n) => n.id == id);
+    if (index == -1 || _notifications[index].isRead) return;
+    _notifications[index] = _notifications[index].copyWith(isRead: true);
+    notifyListeners();
+  }
+
+  void markAllRead() {
+    var changed = false;
+    for (var i = 0; i < _notifications.length; i++) {
+      if (!_notifications[i].isRead) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+}
+
+class AppStateScope extends InheritedNotifier<AppStateProvider> {
+  const AppStateScope({
+    super.key,
+    required AppStateProvider super.notifier,
+    required super.child,
+  });
+
+  static AppStateProvider of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppStateScope>();
+    assert(scope != null, 'AppStateScope not found in widget tree');
+    return scope!.notifier!;
+  }
+}

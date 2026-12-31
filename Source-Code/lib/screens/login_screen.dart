@@ -5,7 +5,7 @@ import '../themes/app_colors.dart';
 import '../themes/app_spacing.dart';
 import '../widgets/auth_validators.dart';
 import '../widgets/melvia_logo.dart';
-import 'home_screen.dart';
+import 'main_shell_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -40,7 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted || !success) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+      MaterialPageRoute<void>(builder: (_) => const MainShellScreen()),
     );
   }
 

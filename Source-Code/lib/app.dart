@@ -1,13 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'providers/app_state_provider.dart';
 import 'providers/auth_provider.dart';
 import 'screens/splash_screen.dart';
 import 'themes/app_theme.dart';
 
 class MelviaApp extends StatefulWidget {
-  const MelviaApp({super.key, this.authProvider});
+  const MelviaApp({
+    super.key,
+    this.authProvider,
+    this.appStateProvider,
+  });
 
   final AuthProvider? authProvider;
+  final AppStateProvider? appStateProvider;
 
   @override
   State<MelviaApp> createState() => _MelviaAppState();
@@ -15,18 +21,23 @@ class MelviaApp extends StatefulWidget {
 
 class _MelviaAppState extends State<MelviaApp> {
   late final AuthProvider _authProvider;
-  late final bool _ownsProvider;
+  late final AppStateProvider _appStateProvider;
+  late final bool _ownsAuth;
+  late final bool _ownsAppState;
 
   @override
   void initState() {
     super.initState();
-    _ownsProvider = widget.authProvider == null;
+    _ownsAuth = widget.authProvider == null;
+    _ownsAppState = widget.appStateProvider == null;
     _authProvider = widget.authProvider ?? AuthProvider();
+    _appStateProvider = widget.appStateProvider ?? AppStateProvider();
   }
 
   @override
   void dispose() {
-    if (_ownsProvider) _authProvider.dispose();
+    if (_ownsAuth) _authProvider.dispose();
+    if (_ownsAppState) _appStateProvider.dispose();
     super.dispose();
   }
 
@@ -34,13 +45,16 @@ class _MelviaAppState extends State<MelviaApp> {
   Widget build(BuildContext context) {
     return AuthScope(
       notifier: _authProvider,
-      child: MaterialApp(
-        title: 'Melvia',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.system,
-        home: const SplashScreen(),
+      child: AppStateScope(
+        notifier: _appStateProvider,
+        child: MaterialApp(
+          title: 'Melvia',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.system,
+          home: const SplashScreen(),
+        ),
       ),
     );
   }

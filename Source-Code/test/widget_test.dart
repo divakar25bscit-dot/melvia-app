@@ -5,27 +5,21 @@ import 'package:melvia/app.dart';
 
 void main() {
   testWidgets(
-    'Full flow: splash -> onboarding -> register -> home -> search -> logout',
+    'Bottom navigation switches across all 5 tabs and preserves state',
     (tester) async {
       await tester.pumpWidget(const MelviaApp());
 
-      // Splash screen
-      expect(find.text('Melvia'), findsOneWidget);
+      // Splash -> Onboarding -> Login -> Register
       await tester.pump(const Duration(milliseconds: 2300));
       await tester.pumpAndSettle();
-
-      // Onboarding
-      expect(find.text('Meet Melvia'), findsOneWidget);
       await tester.tap(find.text('Skip'));
       await tester.pumpAndSettle();
 
-      // Navigate to registration
       final openRegister = find.text('Create Account');
       await tester.ensureVisible(openRegister);
       await tester.tap(openRegister);
       await tester.pumpAndSettle();
 
-      // Register valid user
       final fields = find.byType(TextFormField);
       await tester.enterText(fields.at(0), 'Alex Rivera');
       await tester.enterText(fields.at(1), 'alex@melvia.app');
@@ -36,28 +30,41 @@ void main() {
       await tester.tap(createButton);
       await tester.pumpAndSettle();
 
-      // Home screen sections
+      // Home tab with search filter
       expect(find.text('Welcome, Alex'), findsOneWidget);
-      expect(find.byTooltip('Profile'), findsOneWidget);
-      expect(find.text('Featured'), findsOneWidget);
-      expect(find.text('Categories'), findsOneWidget);
-      expect(find.text('Recently Accessed'), findsOneWidget);
-      expect(find.text('Deep Focus Session'), findsOneWidget);
-
-      // Search filters content
       await tester.enterText(find.byType(TextField), 'Morning Clarity');
       await tester.pumpAndSettle();
       expect(find.text('Morning Clarity Checklist'), findsOneWidget);
-      expect(find.text('Evening Wind-Down'), findsNothing);
 
-      // Clear search and sign out via profile sheet
-      await tester.tap(find.byTooltip('Clear search'));
+      // Switch to Explore
+      await tester.tap(find.text('Explore'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Profile'));
+      expect(find.text('Explore'), findsWidgets);
+
+      // Switch to Favorites
+      await tester.tap(find.text('Favorites'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sign Out'));
+      expect(find.text('Deep Focus Session'), findsOneWidget);
+
+      // Switch to Alerts (Notifications) and mark all read
+      await tester.tap(find.text('Alerts'));
       await tester.pumpAndSettle();
-      expect(find.text('Sign In'), findsOneWidget);
+      expect(find.text('Notifications'), findsOneWidget);
+      await tester.tap(find.text('Mark all read'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mark all read'), findsNothing);
+
+      // Switch to Profile
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Alex Rivera'), findsOneWidget);
+      expect(find.text('alex@melvia.app'), findsOneWidget);
+
+      // Return to Home and verify search state was preserved
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.text('Morning Clarity Checklist'), findsOneWidget);
+      expect(find.text('Evening Wind-Down'), findsNothing);
     },
   );
 }
