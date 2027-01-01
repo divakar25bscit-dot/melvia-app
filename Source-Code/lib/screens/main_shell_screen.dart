@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/app_state_provider.dart';
 import 'explore_screen.dart';
@@ -40,13 +41,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final unreadCount = AppStateScope.of(context).unreadCount;
+    final unreadCount = context.select(
+      (AppStateProvider state) => state.unreadCount,
+    );
 
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _tabs,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: _tabs),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {

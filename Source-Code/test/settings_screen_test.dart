@@ -5,6 +5,7 @@ import 'package:melvia/providers/app_state_provider.dart';
 import 'package:melvia/providers/auth_provider.dart';
 import 'package:melvia/providers/settings_provider.dart';
 import 'package:melvia/screens/settings_screen.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -25,15 +26,13 @@ void main() {
     await settings.loadSettings();
 
     await tester.pumpWidget(
-      AuthScope(
-        notifier: auth,
-        child: AppStateScope(
-          notifier: appState,
-          child: SettingsScope(
-            notifier: settings,
-            child: const MaterialApp(home: SettingsScreen()),
-          ),
-        ),
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider<AppStateProvider>.value(value: appState),
+          ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+        ],
+        child: const MaterialApp(home: SettingsScreen()),
       ),
     );
 

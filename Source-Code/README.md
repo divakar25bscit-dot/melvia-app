@@ -33,6 +33,14 @@ final item = await api.get<Map<String, Object?>>(
 An injected `http.Client` can be used to customize or test requests. The
 service closes only clients that it creates itself.
 
+## Application state
+
+`MelviaApp` provides `AuthProvider`, `AppStateProvider`, and `SettingsProvider`
+application-wide with Provider. State and persistence logic stay in those
+providers and their stores, outside the screens. Use `context.read<T>()` for
+actions and `context.select<T, R>()` or `Selector<T, R>` for the specific state
+a widget displays, so unrelated notifications do not rebuild it.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import 'providers/app_state_provider.dart';
 import 'providers/auth_provider.dart';
@@ -58,23 +59,25 @@ class _MelviaAppState extends State<MelviaApp> {
 
   @override
   Widget build(BuildContext context) {
-    return AuthScope(
-      notifier: _authProvider,
-      child: AppStateScope(
-        notifier: _appStateProvider,
-        child: SettingsScope(
-          notifier: _settingsProvider,
-          child: AnimatedBuilder(
-            animation: _settingsProvider,
-            builder: (context, _) => MaterialApp(
-              title: 'Melvia',
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.light,
-              darkTheme: AppTheme.dark,
-              themeMode: _settingsProvider.themeMode,
-              home: const SplashScreen(),
-            ),
-          ),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
+        ChangeNotifierProvider<AppStateProvider>.value(
+          value: _appStateProvider,
+        ),
+        ChangeNotifierProvider<SettingsProvider>.value(
+          value: _settingsProvider,
+        ),
+      ],
+      child: Selector<SettingsProvider, ThemeMode>(
+        selector: (_, settings) => settings.themeMode,
+        builder: (context, themeMode, _) => MaterialApp(
+          title: 'Melvia',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          home: const SplashScreen(),
         ),
       ),
     );

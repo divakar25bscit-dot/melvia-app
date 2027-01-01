@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/app_activity.dart';
 import '../providers/app_state_provider.dart';
@@ -25,12 +26,14 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = AuthScope.of(context);
-    final appState = AppStateScope.of(context);
-    final user = auth.currentUser;
+    final user = context.select((AuthProvider auth) => auth.currentUser);
+    final (favoriteItems, unreadCount, activities) = context.select(
+      (AppStateProvider state) =>
+          (state.favoriteItems, state.unreadCount, state.activityHistory),
+    );
+    final auth = context.read<AuthProvider>();
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final activities = appState.activityHistory;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
@@ -90,7 +93,7 @@ class ProfileScreen extends StatelessWidget {
                       Expanded(
                         child: _StatPill(
                           label: 'Favorites',
-                          value: '${appState.favoriteItems.length}',
+                          value: '${favoriteItems.length}',
                           color: Colors.redAccent,
                         ),
                       ),
@@ -98,7 +101,7 @@ class ProfileScreen extends StatelessWidget {
                       Expanded(
                         child: _StatPill(
                           label: 'Unread',
-                          value: '${appState.unreadCount}',
+                          value: '$unreadCount',
                           color: AppColors.primary,
                         ),
                       ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../themes/app_colors.dart';
@@ -33,7 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    final auth = AuthScope.of(context);
+    final auth = context.read<AuthProvider>();
     auth.clearError();
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -52,7 +53,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = AuthScope.of(context);
+    final (isLoading, errorMessage) = context
+        .select<AuthProvider, (bool, String?)>(
+          (auth) => (auth.isLoading, auth.errorMessage),
+        );
+    final auth = context.read<AuthProvider>();
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -92,13 +97,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
-                    if (auth.errorMessage != null) ...[
+                    if (errorMessage != null) ...[
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
                           color: AppColors.error.withValues(alpha: 0.1),
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusMd),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusMd,
+                          ),
                           border: Border.all(
                             color: AppColors.error.withValues(alpha: 0.3),
                           ),
@@ -113,7 +119,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: Text(
-                                auth.errorMessage!,
+                                errorMessage,
                                 style: textTheme.bodySmall?.copyWith(
                                   color: AppColors.error,
                                   fontWeight: FontWeight.w500,
@@ -190,9 +196,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction: TextInputAction.done,
                       validator: (value) =>
                           AuthValidators.validateConfirmPassword(
-                        value,
-                        _passwordController.text,
-                      ),
+                            value,
+                            _passwordController.text,
+                          ),
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
                         hintText: 'Re-enter your password',
@@ -217,8 +223,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xxl),
                     FilledButton(
-                      onPressed: auth.isLoading ? null : _submit,
-                      child: auth.isLoading
+                      onPressed: isLoading ? null : _submit,
+                      child: isLoading
                           ? const SizedBox(
                               width: 20,
                               height: 20,
@@ -241,7 +247,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: auth.isLoading
+                          onPressed: isLoading
                               ? null
                               : () {
                                   auth.clearError();

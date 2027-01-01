@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/app_state_provider.dart';
 import '../themes/app_spacing.dart';
@@ -9,8 +10,10 @@ class FavoritesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = AppStateScope.of(context);
-    final favorites = appState.favoriteItems;
+    final favorites = context.select(
+      (AppStateProvider state) => state.favoriteItems,
+    );
+    final appState = context.read<AppStateProvider>();
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -66,8 +69,9 @@ class FavoritesScreen extends StatelessWidget {
                       height: 44,
                       decoration: BoxDecoration(
                         color: item.accentColor.withValues(alpha: 0.14),
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusMd,
+                        ),
                       ),
                       child: Icon(item.icon, color: item.accentColor),
                     ),

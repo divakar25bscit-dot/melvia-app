@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/content_item.dart';
 import '../providers/app_state_provider.dart';
@@ -12,11 +13,15 @@ class CategoryDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = AppStateScope.of(context);
+    final (allItems, favoriteIds) = context
+        .select<AppStateProvider, (List<ContentItem>, Set<String>)>(
+          (state) => (state.allItems, state.favoriteIds),
+        );
+    final appState = context.read<AppStateProvider>();
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
-    final items = appState.allItems
+    final items = allItems
         .where((item) => item.categoryId == category.id)
         .toList();
 
@@ -114,7 +119,7 @@ class CategoryDetailScreen extends StatelessWidget {
             )
           else
             ...items.map((item) {
-              final isFav = appState.isFavorite(item.id);
+              final isFav = favoriteIds.contains(item.id);
               return Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: Card(
@@ -135,8 +140,9 @@ class CategoryDetailScreen extends StatelessWidget {
                       height: 44,
                       decoration: BoxDecoration(
                         color: item.accentColor.withValues(alpha: 0.14),
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusMd,
+                        ),
                       ),
                       child: Icon(item.icon, color: item.accentColor),
                     ),

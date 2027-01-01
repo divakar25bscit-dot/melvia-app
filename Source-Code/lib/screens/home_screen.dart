@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/content_item.dart';
 import '../providers/app_state_provider.dart';
@@ -161,9 +162,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = AuthScope.of(context);
-    final appState = AppStateScope.of(context);
-    final user = auth.currentUser;
+    final user = context.select((AuthProvider auth) => auth.currentUser);
+    final (allItems, searchHistory, favoriteItems, unreadCount) = context
+        .select<
+          AppStateProvider,
+          (List<ContentItem>, List<String>, List<ContentItem>, int)
+        >(
+          (state) => (
+            state.allItems,
+            state.searchHistory,
+            state.favoriteItems,
+            state.unreadCount,
+          ),
+        );
+    final auth = context.read<AuthProvider>();
+    final appState = context.read<AppStateProvider>();
     final firstName = user?.name.trim().split(RegExp(r'\s+')).first;
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
@@ -173,14 +186,11 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
     final recent = _recentItems.where(_matchesFilters).toList();
     final showOverview = _searchQuery.trim().isEmpty;
-    final suggestions = SearchHelper.buildSuggestions(
-      appState.allItems,
-      _searchQuery,
-    );
+    final suggestions = SearchHelper.buildSuggestions(allItems, _searchQuery);
     final showHistory =
         _isSearchFocused &&
         _searchQuery.trim().isEmpty &&
-        appState.searchHistory.isNotEmpty;
+        searchHistory.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -288,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Wrap(
                         spacing: AppSpacing.sm,
                         runSpacing: AppSpacing.xs,
-                        children: appState.searchHistory
+                        children: searchHistory
                             .map(
                               (entry) => InputChip(
                                 avatar: const Icon(
@@ -381,7 +391,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Expanded(
                             child: _SummaryMetricCard(
                               label: 'Favorites',
-                              value: '${appState.favoriteItems.length}',
+                              value: '${favoriteItems.length}',
                               icon: Icons.favorite_rounded,
                               color: Colors.redAccent,
                             ),
@@ -390,7 +400,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Expanded(
                             child: _SummaryMetricCard(
                               label: 'Unread Alerts',
-                              value: '${appState.unreadCount}',
+                              value: '$unreadCount',
                               icon: Icons.notifications_active_rounded,
                               color: AppColors.primary,
                             ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melvia/database/app_database.dart';
 import 'package:melvia/providers/app_state_provider.dart';
 import 'package:melvia/screens/notifications_screen.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -17,8 +18,8 @@ void main() {
     await appState.loadPersistedData();
 
     await tester.pumpWidget(
-      AppStateScope(
-        notifier: appState,
+      ChangeNotifierProvider<AppStateProvider>.value(
+        value: appState,
         child: const MaterialApp(home: NotificationsScreen()),
       ),
     );

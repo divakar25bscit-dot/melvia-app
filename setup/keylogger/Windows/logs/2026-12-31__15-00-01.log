@@ -5,3 +5,7 @@ git_commit_-m_[RSHIFT]'18_commit[RSHIFT]'
 git_push
 
 [LSHIFT]Pri[BACKSPACE]ompt_1[BACKSPACE]20.[LSHIFT]Implement_providi[BACKSPACE]er_or_riverpod_for_pl[BACKSPACE][BACKSPACE]apllication_[BACKSPACE]-wide_state_mange[BACKSPACE][BACKSPACE]agen[BACKSPACE]ment_[BACKSPACE].[LSHIFT]Orgranize_buss[BACKSPACE]iness_logic_separately_from_ui_and_ab[BACKSPACE]void_unnecessary_widget_rebuilds._______
+git_add_.
+git_commit_-m_[RSHIFT]'19_prompt[RSHIFT]'
+git_push
+p[BACKSPACE][LSHIFT]Prompr[BACKSPACE]t_21.[LSHIFT]Implement_offline-first_functionality,[BACKSPACE].[LSHIFT]Cache_important_content,store_user_preferences_loc[LSHIFT]l[BACKSPACE]ally,_and_synchronize_data_when_an_internet_connection_becomes_available._______________[BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE]git_add_.

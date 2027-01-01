@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../themes/app_spacing.dart';
@@ -47,7 +48,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
-    final auth = AuthScope.of(context);
+    final auth = context.read<AuthProvider>();
     final saved = await auth.updateProfile(
       name: _nameController.text,
       email: _emailController.text,

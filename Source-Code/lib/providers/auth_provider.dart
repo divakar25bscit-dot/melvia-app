@@ -100,17 +100,3 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-class AuthScope extends InheritedNotifier<AuthProvider> {
-  const AuthScope({
-    super.key,
-    required AuthProvider super.notifier,
-    required super.child,
-  });
-
-  static AuthProvider of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<AuthScope>();
-    assert(scope != null, 'AuthScope not found in widget tree');
-    return scope!.notifier!;
-  }
-}

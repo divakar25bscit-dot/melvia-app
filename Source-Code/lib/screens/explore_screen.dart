@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/content_item.dart';
 import '../providers/app_state_provider.dart';
@@ -21,7 +22,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appState = AppStateScope.of(context);
+    final (allItems, favoriteIds) = context
+        .select<AppStateProvider, (List<ContentItem>, Set<String>)>(
+          (state) => (state.allItems, state.favoriteIds),
+        );
+    final appState = context.read<AppStateProvider>();
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -29,7 +34,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         .where((c) => c.id != 'all')
         .toList();
 
-    final items = appState.allItems.where((item) {
+    final items = allItems.where((item) {
       return _selectedCategoryId == 'all' ||
           item.categoryId == _selectedCategoryId;
     }).toList();
@@ -53,9 +58,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             tooltip: 'Gallery',
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const GalleryScreen(),
-                ),
+                MaterialPageRoute<void>(builder: (_) => const GalleryScreen()),
               );
             },
             icon: const Icon(Icons.photo_library_outlined),
@@ -83,7 +86,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
               itemBuilder: (context, index) {
                 final category = browseCategories[index];
-                final count = appState.allItems
+                final count = allItems
                     .where((item) => item.categoryId == category.id)
                     .length;
                 return _CategoryBannerCard(
@@ -92,9 +95,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => CategoryDetailScreen(
-                          category: category,
-                        ),
+                        builder: (_) =>
+                            CategoryDetailScreen(category: category),
                       ),
                     );
                   },
@@ -160,7 +162,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
-                final isFav = appState.isFavorite(item.id);
+                final isFav = favoriteIds.contains(item.id);
                 return Card(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
@@ -181,8 +183,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               Container(
                                 padding: const EdgeInsets.all(AppSpacing.sm),
                                 decoration: BoxDecoration(
-                                  color:
-                                      item.accentColor.withValues(alpha: 0.14),
+                                  color: item.accentColor.withValues(
+                                    alpha: 0.14,
+                                  ),
                                   borderRadius: BorderRadius.circular(
                                     AppSpacing.radiusMd,
                                   ),
@@ -274,8 +277,9 @@ class _CategoryBannerCard extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.xs),
                 child: category.imagePath != null
                     ? ClipRRect(
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusSm),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusSm,
+                        ),
                         child: Image.asset(
                           category.imagePath!,
                           fit: BoxFit.contain,

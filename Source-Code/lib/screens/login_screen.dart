@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../themes/app_colors.dart';
@@ -29,7 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    final auth = AuthScope.of(context);
+    final auth = context.read<AuthProvider>();
     auth.clearError();
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -45,15 +46,17 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _openRegister() {
-    AuthScope.of(context).clearError();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const RegisterScreen()),
-    );
+    context.read<AuthProvider>().clearError();
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const RegisterScreen()));
   }
 
   @override
   Widget build(BuildContext context) {
-    final auth = AuthScope.of(context);
+    final (isLoading, errorMessage) = context
+        .select<AuthProvider, (bool, String?)>(
+          (auth) => (auth.isLoading, auth.errorMessage),
+        );
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -77,13 +80,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxxl),
-                    if (auth.errorMessage != null) ...[
+                    if (errorMessage != null) ...[
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
                           color: AppColors.error.withValues(alpha: 0.1),
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusMd),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusMd,
+                          ),
                           border: Border.all(
                             color: AppColors.error.withValues(alpha: 0.3),
                           ),
@@ -98,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: Text(
-                                auth.errorMessage!,
+                                errorMessage,
                                 style: textTheme.bodySmall?.copyWith(
                                   color: AppColors.error,
                                   fontWeight: FontWeight.w500,
@@ -155,8 +159,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xxl),
                     FilledButton(
-                      onPressed: auth.isLoading ? null : _submit,
-                      child: auth.isLoading
+                      onPressed: isLoading ? null : _submit,
+                      child: isLoading
                           ? const SizedBox(
                               width: 20,
                               height: 20,
@@ -179,7 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: auth.isLoading ? null : _openRegister,
+                          onPressed: isLoading ? null : _openRegister,
                           child: const Text('Create Account'),
                         ),
                       ],

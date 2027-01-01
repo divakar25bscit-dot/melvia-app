@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/app_state_provider.dart';
 import '../themes/app_colors.dart';
@@ -61,8 +62,13 @@ class NotificationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = AppStateScope.of(context);
-    final notifications = appState.notifications;
+    final notifications = context.select(
+      (AppStateProvider state) => state.notifications,
+    );
+    final unreadCount = context.select(
+      (AppStateProvider state) => state.unreadCount,
+    );
+    final appState = context.read<AppStateProvider>();
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -70,7 +76,7 @@ class NotificationsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
-          if (appState.unreadCount > 0)
+          if (unreadCount > 0)
             TextButton(
               onPressed: appState.markAllRead,
               child: const Text('Mark all read'),

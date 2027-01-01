@@ -7,6 +7,7 @@ import 'package:melvia/providers/auth_provider.dart';
 import 'package:melvia/screens/profile_screen.dart';
 import 'package:melvia/services/auth_service.dart';
 import 'package:melvia/services/home_content_service.dart';
+import 'package:provider/provider.dart';
 
 void main() {
   setUp(() => AppDatabase.instance.resetForTesting());
@@ -29,12 +30,12 @@ void main() {
     await appState.recordItemOpened(HomeContentService.featuredItems.first);
 
     await tester.pumpWidget(
-      AuthScope(
-        notifier: auth,
-        child: AppStateScope(
-          notifier: appState,
-          child: const MaterialApp(home: ProfileScreen()),
-        ),
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider<AppStateProvider>.value(value: appState),
+        ],
+        child: const MaterialApp(home: ProfileScreen()),
       ),
     );
 

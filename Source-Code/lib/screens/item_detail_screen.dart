@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/content_item.dart';
 import '../providers/app_state_provider.dart';
@@ -28,7 +29,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     _activityRecorded = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        unawaited(AppStateScope.of(context).recordItemOpened(item));
+        unawaited(context.read<AppStateProvider>().recordItemOpened(item));
       }
     });
   }
@@ -42,12 +43,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appState = AppStateScope.of(context);
+    final (allItems, favoriteIds) = context
+        .select<AppStateProvider, (List<ContentItem>, Set<String>)>(
+          (state) => (state.allItems, state.favoriteIds),
+        );
+    final appState = context.read<AppStateProvider>();
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final isFav = appState.isFavorite(item.id);
+    final isFav = favoriteIds.contains(item.id);
     final category = _findCategory();
-    final related = appState.allItems
+    final related = allItems
         .where(
           (candidate) =>
               candidate.id != item.id &&

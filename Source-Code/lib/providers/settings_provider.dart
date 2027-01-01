@@ -65,17 +65,3 @@ class SettingsProvider extends ChangeNotifier {
     await _settingsStore.saveWeeklySummaryEnabled(value);
   }
 }
-
-class SettingsScope extends InheritedNotifier<SettingsProvider> {
-  const SettingsScope({
-    super.key,
-    required SettingsProvider super.notifier,
-    required super.child,
-  });
-
-  static SettingsProvider of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<SettingsScope>();
-    assert(scope != null, 'SettingsScope not found in widget tree');
-    return scope!.notifier!;
-  }
-}

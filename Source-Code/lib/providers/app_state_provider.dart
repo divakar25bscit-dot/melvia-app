@@ -38,6 +38,12 @@ class AppStateProvider extends ChangeNotifier {
   final List<String> _searchHistory = ['Focus', 'Morning Clarity'];
   final List<AppActivity> _activityHistory = [];
   bool _favoritesLoaded = false;
+  List<ContentItem>? _allItemsSnapshot;
+  Set<String>? _favoriteIdsSnapshot;
+  List<ContentItem>? _favoriteItemsSnapshot;
+  List<AppActivity>? _activityHistorySnapshot;
+  List<MelviaNotification>? _notificationsSnapshot;
+  List<String>? _searchHistorySnapshot;
 
   bool get favoritesLoaded => _favoritesLoaded;
 
@@ -67,6 +73,12 @@ class AppStateProvider extends ChangeNotifier {
       ..clear()
       ..addAll(loadedSearchHistory);
     _favoritesLoaded = true;
+    _allItemsSnapshot = null;
+    _favoriteIdsSnapshot = null;
+    _favoriteItemsSnapshot = null;
+    _notificationsSnapshot = null;
+    _activityHistorySnapshot = null;
+    _searchHistorySnapshot = null;
     notifyListeners();
   }
 
@@ -98,17 +110,22 @@ class AppStateProvider extends ChangeNotifier {
     ),
   ];
 
-  List<ContentItem> get allItems => List.unmodifiable(_allItems);
+  List<ContentItem> get allItems =>
+      _allItemsSnapshot ??= List.unmodifiable(_allItems);
 
-  Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
+  Set<String> get favoriteIds =>
+      _favoriteIdsSnapshot ??= Set.unmodifiable(_favoriteIds);
 
   List<ContentItem> get favoriteItems =>
-      allItems.where((item) => _favoriteIds.contains(item.id)).toList();
+      _favoriteItemsSnapshot ??= List.unmodifiable(
+        _allItems.where((item) => _favoriteIds.contains(item.id)),
+      );
 
-  List<AppActivity> get activityHistory => List.unmodifiable(_activityHistory);
+  List<AppActivity> get activityHistory =>
+      _activityHistorySnapshot ??= List.unmodifiable(_activityHistory);
 
   List<MelviaNotification> get notifications =>
-      List.unmodifiable(_notifications);
+      _notificationsSnapshot ??= List.unmodifiable(_notifications);
 
   int get unreadCount => _notifications.where((n) => !n.isRead).length;
 
@@ -119,6 +136,8 @@ class AppStateProvider extends ChangeNotifier {
     if (!wasFavorite) {
       _favoriteIds.add(id);
     }
+    _favoriteIdsSnapshot = null;
+    _favoriteItemsSnapshot = null;
     final item = allItems.where((candidate) => candidate.id == id).firstOrNull;
     final activity = item == null
         ? null
@@ -172,6 +191,7 @@ class AppStateProvider extends ChangeNotifier {
     if (_activityHistory.length > 20) {
       _activityHistory.removeLast();
     }
+    _activityHistorySnapshot = null;
     return activity;
   }
 
@@ -179,6 +199,7 @@ class AppStateProvider extends ChangeNotifier {
     final index = _notifications.indexWhere((n) => n.id == id);
     if (index == -1 || _notifications[index].isRead) return;
     _notifications[index] = _notifications[index].copyWith(isRead: true);
+    _notificationsSnapshot = null;
     notifyListeners();
     await _notificationStore.markRead(id);
   }
@@ -192,6 +213,7 @@ class AppStateProvider extends ChangeNotifier {
       }
     }
     if (changed) {
+      _notificationsSnapshot = null;
       notifyListeners();
       await _notificationStore.markAllRead();
     }
@@ -200,11 +222,13 @@ class AppStateProvider extends ChangeNotifier {
   Future<void> clearNotifications() async {
     if (_notifications.isEmpty) return;
     _notifications.clear();
+    _notificationsSnapshot = null;
     notifyListeners();
     await _notificationStore.clear();
   }
 
-  List<String> get searchHistory => List.unmodifiable(_searchHistory);
+  List<String> get searchHistory =>
+      _searchHistorySnapshot ??= List.unmodifiable(_searchHistory);
 
   Future<void> addSearchQuery(String query) async {
     final trimmed = query.trim();
@@ -216,6 +240,7 @@ class AppStateProvider extends ChangeNotifier {
     if (_searchHistory.length > 8) {
       _searchHistory.removeLast();
     }
+    _searchHistorySnapshot = null;
     notifyListeners();
     await _historyStore.saveSearchHistory(_searchHistory);
   }
@@ -223,6 +248,7 @@ class AppStateProvider extends ChangeNotifier {
   Future<void> removeSearchQuery(String query) async {
     final removed = _searchHistory.remove(query);
     if (!removed) return;
+    _searchHistorySnapshot = null;
     notifyListeners();
     await _historyStore.saveSearchHistory(_searchHistory);
   }
@@ -230,6 +256,7 @@ class AppStateProvider extends ChangeNotifier {
   Future<void> clearSearchHistory() async {
     if (_searchHistory.isEmpty) return;
     _searchHistory.clear();
+    _searchHistorySnapshot = null;
     notifyListeners();
     await _historyStore.saveSearchHistory(_searchHistory);
   }
@@ -237,21 +264,8 @@ class AppStateProvider extends ChangeNotifier {
   Future<void> clearActivityHistory() async {
     if (_activityHistory.isEmpty) return;
     _activityHistory.clear();
+    _activityHistorySnapshot = null;
     notifyListeners();
     await _historyStore.clearActivityHistory();
-  }
-}
-
-class AppStateScope extends InheritedNotifier<AppStateProvider> {
-  const AppStateScope({
-    super.key,
-    required AppStateProvider super.notifier,
-    required super.child,
-  });
-
-  static AppStateProvider of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<AppStateScope>();
-    assert(scope != null, 'AppStateScope not found in widget tree');
-    return scope!.notifier!;
   }
 }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/app_state_provider.dart';
 import '../providers/auth_provider.dart';
@@ -81,10 +82,25 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = SettingsScope.of(context);
-    final appState = AppStateScope.of(context);
-    final auth = AuthScope.of(context);
-    final user = auth.currentUser;
+    final (
+      themeMode,
+      languageCode,
+      notificationsEnabled,
+      dailyRemindersEnabled,
+      weeklySummaryEnabled,
+    ) = context.select<SettingsProvider, (ThemeMode, String, bool, bool, bool)>(
+      (state) => (
+        state.themeMode,
+        state.languageCode,
+        state.notificationsEnabled,
+        state.dailyRemindersEnabled,
+        state.weeklySummaryEnabled,
+      ),
+    );
+    final user = context.select((AuthProvider auth) => auth.currentUser);
+    final settings = context.read<SettingsProvider>();
+    final appState = context.read<AppStateProvider>();
+    final auth = context.read<AuthProvider>();
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -116,7 +132,7 @@ class SettingsScreen extends StatelessWidget {
                     label: Text('Dark'),
                   ),
                 ],
-                selected: {settings.themeMode},
+                selected: {themeMode},
                 onSelectionChanged: (selection) {
                   settings.setThemeMode(selection.first);
                 },
@@ -133,7 +149,7 @@ class SettingsScreen extends StatelessWidget {
                   secondary: const Icon(Icons.notifications_active_outlined),
                   title: const Text('Notifications'),
                   subtitle: const Text('Enable Melvia notifications'),
-                  value: settings.notificationsEnabled,
+                  value: notificationsEnabled,
                   onChanged: settings.setNotificationsEnabled,
                 ),
                 const Divider(height: 1),
@@ -141,8 +157,8 @@ class SettingsScreen extends StatelessWidget {
                   secondary: const Icon(Icons.wb_sunny_outlined),
                   title: const Text('Daily reminders'),
                   subtitle: const Text('Focus and wellness reminders'),
-                  value: settings.dailyRemindersEnabled,
-                  onChanged: settings.notificationsEnabled
+                  value: dailyRemindersEnabled,
+                  onChanged: notificationsEnabled
                       ? settings.setDailyRemindersEnabled
                       : null,
                 ),
@@ -151,8 +167,8 @@ class SettingsScreen extends StatelessWidget {
                   secondary: const Icon(Icons.insights_outlined),
                   title: const Text('Weekly summary'),
                   subtitle: const Text('A recap of your weekly activity'),
-                  value: settings.weeklySummaryEnabled,
-                  onChanged: settings.notificationsEnabled
+                  value: weeklySummaryEnabled,
+                  onChanged: notificationsEnabled
                       ? settings.setWeeklySummaryEnabled
                       : null,
                 ),
@@ -168,8 +184,8 @@ class SettingsScreen extends StatelessWidget {
               title: const Text('Preferred language'),
               subtitle: const Text('Choose your language preference'),
               trailing: DropdownButton<String>(
-                value: _languages.containsKey(settings.languageCode)
-                    ? settings.languageCode
+                value: _languages.containsKey(languageCode)
+                    ? languageCode
                     : 'en',
                 underline: const SizedBox.shrink(),
                 items: _languages.entries
